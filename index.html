@@ -203,7 +203,6 @@ function setRouteLoading(loading) {
 }
 
 function setMode(mode) {
-
   selectedMode = mode;
 
   ['car', 'motorcycle', 'bicycle'].forEach(m => {
@@ -211,22 +210,14 @@ function setMode(mode) {
       .classList.toggle('active', m === mode);
   });
 
-  if (routeLine) {
-    map.removeLayer(routeLine);
-    routeLine = null;
-  }
+  statusText.textContent =
+    mode.charAt(0).toUpperCase() + mode.slice(1) + ' mode selected.';
 
-  document.getElementById('routeInfo').textContent = '';
-
-  if (mode === 'car') {
-    statusText.textContent =
-      'Car mode selected.';
-  } else if (mode === 'motorcycle') {
-    statusText.textContent =
-      'Motorcycle mode selected. Calculating routes with Valhalla.';
+  if (currentLocation && selectedDestination) {
+    getRoute(currentLocation, selectedDestination);
   } else {
-    statusText.textContent =
-      'Bicycle mode selected. Calculating routes with Valhalla.';
+    statusText.textContent +=
+      ' Select a destination and location to calculate a route.';
   }
 }
 
