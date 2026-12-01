@@ -474,17 +474,22 @@ async function getRoute(start, end) {
 
 
 function clearRoute() {
+  routeRequestId++;
 
-  if (routeLine) {
-    map.removeLayer(routeLine);
-  }
+  if (routeController) routeController.abort();
+  if (routeTimeout) clearTimeout(routeTimeout);
 
-  if (destinationMarker) {
-    map.removeLayer(destinationMarker);
-  }
+  routeController = null;
+  routeTimeout = null;
+
+  setRouteLoading(false);
+
+  if (routeLine) map.removeLayer(routeLine);
+  if (destinationMarker) map.removeLayer(destinationMarker);
 
   routeLine = null;
   destinationMarker = null;
+  selectedDestination = null;
 
   document.getElementById('routeInfo').textContent = '';
   document.getElementById('results').innerHTML = '';
