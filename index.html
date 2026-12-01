@@ -370,38 +370,34 @@ function selectDestination(place) {
   getRoute(currentLocation, destination);
 }
 
-async function getRoute(start, end) {
 
+async function getRoute(start, end) {
+  const requestId = ++routeRequestId;
+
+  if (routeController) routeController.abort();
+  if (routeTimeout) clearTimeout(routeTimeout);
+
+  routeController = new AbortController();
+  const controller = routeController;
+
+  setRouteLoading(true);
   statusText.textContent =
     'Calculating ' + selectedMode + ' route...';
 
-  try {
+  routeTimeout = setTimeout(() => controller.abort(), 20000);
 
+  try {
     let url;
-    let response;
 
     if (selectedMode === 'car') {
-
       url =
         `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
-
-      response = await fetch(url);
-
     } else {
-
       const request = {
-
         locations: [
-          {
-            lat: start[0],
-            lon: start[1]
-          },
-          {
-            lat: end[0],
-            lon: end[1]
-          }
+          { lat: start[0], lon: start[1] },
+          { lat: end[0], lon: end[1] }
         ],
-
         costing: selectedMode,
         units: 'kilometers',
         format: 'osrm',
@@ -411,33 +407,29 @@ async function getRoute(start, end) {
       url =
         'https://valhalla1.openstreetmap.de/route?json=' +
         encodeURIComponent(JSON.stringify(request));
-
-      response = await fetch(url);
     }
 
+    const response = await fetch(url, {
+      signal: controller.signal
+    });
+
+    if (requestId !== routeRequestId) return;
     if (!response.ok) {
       throw new Error('Routing service unavailable');
     }
 
     const data = await response.json();
 
-    if (
-      !data.routes ||
-      !data.routes.length ||
-      !data.routes[0].geometry
-    ) {
-      throw new Error(
-        data.status_message || 'No route found'
-      );
-    }
+    if (requestId !== routeRequestId) return;
 
-    if (routeLine) {
-      map.removeLayer(routeLine);
+    if (!data.routes || !data.routes.length ||
+        !data.routes[0].geometry) {
+      throw new Error(data.status_message || 'No route found');
     }
 
     const route = data.routes[0];
 
-    routeLine = L.geoJSON(route.geometry, {
+    const newRouteLine = L.geoJSON(route.geometry, {
       style: {
         color: '#168bfa',
         weight: 6,
@@ -445,26 +437,41 @@ async function getRoute(start, end) {
       }
     }).addTo(map);
 
-    map.fitBounds(
-      routeLine.getBounds(),
-      { padding: [30, 30] }
-    );
+    if (routeLine) map.removeLayer(routeLine);
+
+    routeLine = newRouteLine;
+
+    map.fitBounds(routeLine.getBounds(), {
+      padding: [30, 30]
+    });
 
     const km = (route.distance / 1000).toFixed(1);
     const minutes = Math.round(route.duration / 60);
 
     document.getElementById('routeInfo').textContent =
-      'Estimated route: ' +
-      km + ' km · ' + minutes + ' minutes';
+      'Estimated route: ' + km + ' km · ' + minutes + ' minutes';
 
     statusText.textContent = 'Route displayed!';
 
   } catch (error) {
+    if (requestId !== routeRequestId) return;
 
     statusText.textContent =
-      'Route calculation failed: ' + error.message;
+      error.name === 'AbortError'
+        ? 'Route service is taking too long. Please try again.'
+        : 'Route calculation failed: ' + error.message;
+
+  } finally {
+    if (requestId === routeRequestId) {
+      if (routeTimeout) clearTimeout(routeTimeout);
+
+      routeTimeout = null;
+      routeController = null;
+      setRouteLoading(false);
+    }
   }
 }
+
 
 function clearRoute() {
 
