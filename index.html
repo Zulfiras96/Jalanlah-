@@ -58,14 +58,20 @@ const statusText=document.getElementById('status');
 
 const map=L.map('map').setView([1.3521,103.8198],12);
 
-const tiles=L.tileLayer(
-'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-{
-subdomains:'abcd',
-maxZoom:20,
-attribution:'© OpenStreetMap contributors © CARTO'
-}
+
+const tiles = L.tileLayer(
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }
 ).addTo(map);
+
+tiles.on('tileerror', () => {
+  document.getElementById('status').textContent =
+    'Map loading failed. Please check your connection.';
+});
+
 
 tiles.on('tileerror',()=>{
 statusText.textContent='Map tiles failed to load. Check your connection.';
