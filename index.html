@@ -223,8 +223,8 @@ function setMode(mode) {
 
 setMode('car');
 
-function locateMe() {
 
+function locateMe() {
   if (!navigator.geolocation) {
     statusText.textContent =
       'GPS is not supported by this browser.';
@@ -234,9 +234,7 @@ function locateMe() {
   statusText.textContent = 'Finding GPS location...';
 
   navigator.geolocation.getCurrentPosition(
-
     pos => {
-
       currentLocation = [
         pos.coords.latitude,
         pos.coords.longitude
@@ -252,15 +250,17 @@ function locateMe() {
 
       map.setView(currentLocation, 15);
 
-      statusText.textContent =
-        'GPS found! Accuracy: ' +
-        Math.round(pos.coords.accuracy) +
-        ' metres.';
-
+      if (selectedDestination) {
+        getRoute(currentLocation, selectedDestination);
+      } else {
+        statusText.textContent =
+          'GPS found! Accuracy: ' +
+          Math.round(pos.coords.accuracy) +
+          ' metres. Search for a destination to plan your route.';
+      }
     },
 
     err => {
-
       const messages = {
         1: 'Location permission denied. Allow location in browser settings.',
         2: 'GPS position unavailable. Check device location settings.',
@@ -269,7 +269,6 @@ function locateMe() {
 
       statusText.textContent =
         messages[err.code] || err.message;
-
     },
 
     {
@@ -280,64 +279,6 @@ function locateMe() {
   );
 }
 
-async function searchPlace() {
-
-  const query = document
-    .getElementById('destination')
-    .value.trim();
-
-  const results = document.getElementById('results');
-
-  if (!query) {
-    statusText.textContent =
-      'Enter a destination first.';
-    return;
-  }
-
-  results.innerHTML = '';
-  statusText.textContent = 'Searching places...';
-
-  try {
-
-    const url =
-      'https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' +
-      encodeURIComponent(query);
-
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error('Search service unavailable');
-    }
-
-    const places = await response.json();
-
-    if (!places.length) {
-      statusText.textContent =
-        'No places found. Try another search.';
-      return;
-    }
-
-    places.forEach(place => {
-
-      const item = document.createElement('div');
-
-      item.className = 'result';
-      item.textContent = place.display_name;
-
-      item.onclick = () => selectDestination(place);
-
-      results.appendChild(item);
-    });
-
-    statusText.textContent =
-      'Select your destination.';
-
-  } catch (error) {
-
-    statusText.textContent =
-      'Search failed. Please try again.';
-  }
-}
 
 function selectDestination(place) {
 
