@@ -1,36 +1,196 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101820">
-  <title>JalanLah! — ASEAN Navigation</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #101820;
-      color: white;
-    }
-    header {
-      padding: 16px;
-      background: #101820;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    header h2 { margin: 0; color: #45d483; }
-    header span { font-size: 12px; color: #bbb; }
-    #map { height: 68vh; width: 100%; }
-    .controls { padding: 16px; }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 13px 16px;
-      margin: 4px;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101820">
+<title>JalanLah! ASEAN Navigation</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial}
+header{padding:16px;background:#101820}
+h2{margin:0;color:#45d483}
+header p{margin:5px 0;color:#bbb;font-size:13px}
+.search{padding:12px;background:#18242d}
+input{width:100%;padding:14px;border:0;border-radius:9px;font-size:16px}
+button{padding:13px;border:0;border-radius:9px;background:#45d483;color:#102018;font-weight:bold;margin:5px 3px}
+#results{background:#18242d}
+.result{padding:13px;border-bottom:1px solid #34434d;cursor:pointer}
+#map{height:58vh;width:100%}
+.controls{padding:10px}
+#status{font-size:13px;color:#ccc;padding:5px}
+#routeInfo{font-size:14px;color:#45d483;padding:5px}
+</style>
+</head>
+<body>
+<header>
+<h2>JalanLah!</h2>
+<p>ASEAN Navigation • Destination Search</p>
+</header>
+
+<div class="search">
+<input id="destination" placeholder="Where do you want to go?">
+<button onclick="searchPlace()">Search destination</button>
+<div id="results"></div>
+</div>
+
+<div id="map"></div>
+
+<div class="controls">
+<button onclick="locateMe()">📍 My Location</button>
+<button onclick="clearRoute()">Clear route</button>
+<p id="status">Ready to navigate.</p>
+<p id="routeInfo"></p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([1.3521,103.8198],12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:19,
+attribution:'© OpenStreetMap contributors'
+}).addTo(map);
+
+let currentLocation=null;
+let currentMarker=null;
+let destinationMarker=null;
+let routeLine=null;
+
+function locateMe(){
+document.getElementById('status').textContent='Finding GPS location...';
+
+navigator.geolocation.getCurrentPosition(pos=>{
+currentLocation=[pos.coords.latitude,pos.coords.longitude];
+
+if(currentMarker)map.removeLayer(currentMarker);
+
+currentMarker=L.marker(currentLocation)
+.addTo(map).bindPopup('Your location');
+
+map.setView(currentLocation,15);
+document.getElementById('status').textContent='GPS location found!';
+},err=>{
+document.getElementById('status').textContent='GPS error: '+err.message;
+},{enableHighAccuracy:true,timeout:15000});
+}
+
+async function searchPlace(){
+const query=document.getElementById('destination').value.trim();
+const results=document.getElementById('results');
+
+if(!query){
+document.getElementById('status').textContent='Enter a destination first.';
+return;
+}
+
+results.innerHTML='';
+document.getElementById('status').textContent='Searching places...';
+
+try{
+const url='https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(query);
+const response=await fetch(url);
+if(!response.ok)throw new Error('Search service unavailable');
+const places=await response.json();
+
+if(!places.length){
+document.getElementById('status').textContent='No places found. Try another search.';
+return;
+}
+
+results.innerHTML='';
+places.forEach(place=>{
+const item=document.createElement('div');
+item.className='result';
+item.textContent=place.display_name;
+item.onclick=()=>selectDestination(place);
+results.appendChild(item);
+});
+
+document.getElementById('status').textContent='Select your destination.';
+}catch(error){
+document.getElementById('status').textContent='Search failed. Please try again.';
+}
+}
+
+function selectDestination(place){
+const destination=[
+Number(place.lat),Number(place.lon)
+];
+
+if(destinationMarker)map.removeLayer(destinationMarker);
+
+destinationMarker=L.marker(destination)
+.addTo(map).bindPopup(place.display_name).openPopup();
+
+document.getElementById('results').innerHTML='';
+document.getElementById('status').textContent='Destination selected.';
+
+if(!currentLocation){
+map.setView(destination,14);
+document.getElementById('status').textContent='Tap My Location to plan your route.';
+return;
+}
+
+getRoute(currentLocation,destination);
+}
+
+async function getRoute(start,end){
+document.getElementById('status').textContent='Calculating route...';
+
+try{
+const url=`https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
+
+const response=await fetch(url);
+if(!response.ok)throw new Error('Routing unavailable');
+
+const data=await response.json();
+
+if(data.code!=='Ok'||!data.routes.length)
+throw new Error('No route found');
+
+if(routeLine)map.removeLayer(routeLine);
+
+const route=data.routes[0];
+
+routeLine=L.geoJSON(route.geometry,{
+style:{color:'#45d483',weight:6,opacity:0.9}
+}).addTo(map);
+
+map.fitBounds(routeLine.getBounds(),{padding:[30,30]});
+
+const km=(route.distance/1000).toFixed(1);
+const minutes=Math.round(route.duration/60);
+
+document.getElementById('routeInfo').textContent=
+'Estimated route: '+km+' km • '+minutes+' minutes';
+
+document.getElementById('status').textContent='Route displayed!';
+}catch(error){
+document.getElementById('status').textContent='Could not calculate route. Try again.';
+}
+}
+
+function clearRoute(){
+if(routeLine)map.removeLayer(routeLine);
+if(destinationMarker)map.removeLayer(destinationMarker);
+routeLine=null;
+destinationMarker=null;
+document.getElementById('routeInfo').textContent='';
+document.getElementById('results').innerHTML='';
+document.getElementById('status').textContent='Route cleared.';
+}
+
+document.getElementById('destination').addEventListener('keydown',e=>{
+if(e.key==='Enter')searchPlace();
+});
+</script>
+</body>
+</html>
+
       background: #45d483;
       color: #101820;
       font-weight: bold;
