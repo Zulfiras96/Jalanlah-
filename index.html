@@ -234,12 +234,69 @@ return;
 getRoute(currentLocation,destination);
 }
 
+
 async function getRoute(start,end){
-if(selectedMode!=='car'){
-  statusText.textContent='This travel mode is selected, but its routing engine is not ready yet.';
-  return;
+statusText.textContent='Calculating '+selectedMode+' route...';
+
+try{
+let url;
+let response;
+
+if(selectedMode==='car'){
+  url=`https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
+  response=await fetch(url);
+}else{
+  const request={
+    locations:[
+      {lat:start[0],lon:start[1]},
+      {lat:end[0],lon:end[1]}
+    ],
+    costing:selectedMode,
+    units:'km',
+    format:'osrm',
+    shape_format:'geojson'
+  };
+
+  url='https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(request));
+
+  response=await fetch(url);
 }
-statusText.textContent='Calculating route...';
+
+if(!response.ok)throw new Error('Routing service unavailable');
+
+const data=await response.json();
+
+if(!data.routes||!data.routes.length||!data.routes[0].geometry){
+  throw new Error(data.status_message||'No route found');
+}
+
+if(routeLine)map.removeLayer(routeLine);
+
+const route=data.routes[0];
+
+routeLine=L.geoJSON(route.geometry,{
+style:{
+color:'#168bfa',
+weight:6,
+opacity:0.9
+}
+}).addTo(map);
+
+map.fitBounds(routeLine.getBounds(),{padding:[30,30]});
+
+const km=(route.distance/1000).toFixed(1);
+const minutes=Math.round(route.duration/60);
+
+document.getElementById('routeInfo').textContent=
+'Estimated route: '+km+' km · '+minutes+' minutes';
+
+statusText.textContent='Route displayed!';
+
+}catch(error){
+statusText.textContent='Route calculation failed: '+error.message;
+}
+}
+
 
 try{
 const url=`https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
