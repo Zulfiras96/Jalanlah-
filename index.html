@@ -224,6 +224,7 @@ function setMode(mode) {
 setMode('car');
 
 
+
 function locateMe() {
   if (!navigator.geolocation) {
     statusText.textContent =
@@ -280,7 +281,58 @@ function locateMe() {
 }
 
 
+
 function selectDestination(place) {
+
+async function searchPlace() {
+  const query = document
+    .getElementById('destination')
+    .value.trim();
+
+  const results = document.getElementById('results');
+
+  if (!query) {
+    statusText.textContent = 'Enter a destination first.';
+    return;
+  }
+
+  results.innerHTML = '';
+  statusText.textContent = 'Searching places...';
+
+  try {
+    const url =
+      'https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' +
+      encodeURIComponent(query);
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error('Search service unavailable');
+    }
+
+    const places = await response.json();
+
+    if (!places.length) {
+      statusText.textContent =
+        'No places found. Try another search.';
+      return;
+    }
+
+    places.forEach(place => {
+      const item = document.createElement('div');
+      item.className = 'result';
+      item.textContent = place.display_name;
+      item.onclick = () => selectDestination(place);
+      results.appendChild(item);
+    });
+
+    statusText.textContent = 'Select your destination.';
+
+  } catch (error) {
+    statusText.textContent =
+      'Search failed: ' + error.message;
+  }
+}
 
   const destination = [
     Number(place.lat),
