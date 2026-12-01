@@ -3,78 +3,173 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101820">
 <title>JalanLah! ASEAN Navigation</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif}
-header{padding:16px;background:#101820}
-h2{margin:0;color:#45d483}
-header p{margin:5px 0;color:#bbb;font-size:13px}
-.search{padding:12px;background:#18242d}
-input{width:100%;padding:14px;border:0;border-radius:9px;font-size:16px}
-button{padding:13px;border:0;border-radius:9px;background:#45d483;color:#102018;font-weight:bold;margin:5px 3px}
-#results{background:#18242d}
-.result{padding:13px;border-bottom:1px solid #34434d;cursor:pointer}
-#map{height:58vh;width:100%;background:#dce4e8}
-.controls{padding:10px}
-#status{font-size:13px;color:#ccc;padding:5px}
-#routeInfo{font-size:14px;color:#45d483;padding:5px}
-footer{padding:10px;text-align:center;color:#999;font-size:11px}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101820;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 16px;
+  background: #101820;
+}
+
+h2 {
+  margin: 0;
+  color: #45d483;
+}
+
+header p {
+  margin: 5px 0;
+  color: #bbb;
+  font-size: 13px;
+}
+
+.search,
 .modes {
   padding: 12px;
   background: #18242d;
 }
-.modes p {
-  color: white;
-  font-weight: bold;
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 16px;
 }
-.modes button.active {
+
+button {
+  padding: 13px;
+  border: 0;
+  border-radius: 9px;
+  background: #45d483;
+  color: #102018;
+  font-weight: bold;
+  margin: 5px 3px;
+}
+
+button.active {
   background: #168bfa;
   color: white;
+}
+
+#results {
+  background: #18242d;
+}
+
+.result {
+  padding: 13px;
+  border-bottom: 1px solid #34434d;
+  cursor: pointer;
+}
+
+#map {
+  height: 58vh;
+  width: 100%;
+  background: #dce4e8;
+}
+
+.controls {
+  padding: 10px;
+}
+
+#status {
+  font-size: 13px;
+  color: #ccc;
+  padding: 5px;
+}
+
+#routeInfo {
+  font-size: 14px;
+  color: #45d483;
+  padding: 5px;
+}
+
+footer {
+  padding: 10px;
+  text-align: center;
+  color: #999;
+  font-size: 11px;
 }
 </style>
 </head>
 
 <body>
+
 <header>
-<h2>JalanLah!</h2>
-<p>ASEAN Navigation • GPS & Route Planning</p>
+  <h2>JalanLah!</h2>
+  <p>ASEAN Navigation • GPS & Route Planning</p>
 </header>
 
 <div class="search">
-<input id="destination" placeholder="Where do you want to go?">
-<button onclick="searchPlace()">Search destination</button>
-<div id="results"></div>
+  <input id="destination"
+    placeholder="Where do you want to go?">
+
+  <button onclick="searchPlace()">
+    Search destination
+  </button>
+
+  <div id="results"></div>
 </div>
+
 <div class="modes">
-  <p>Choose your travel mode</p>
-  <button onclick="setMode('car')" id="carBtn">🚗 Car</button>
-  <button onclick="setMode('motorcycle')" id="motorcycleBtn">🏍️ Motorcycle</button>
-  <button onclick="setMode('bicycle')" id="bicycleBtn">🚲 Bicycle</button>
+  <p><strong>Choose your travel mode</strong></p>
+
+  <button onclick="setMode('car')" id="carBtn">
+    🚗 Car
+  </button>
+
+  <button onclick="setMode('motorcycle')" id="motorcycleBtn">
+    🏍️ Motorcycle
+  </button>
+
+  <button onclick="setMode('bicycle')" id="bicycleBtn">
+    🚲 Bicycle
+  </button>
 </div>
+
 <div id="map"></div>
 
 <div class="controls">
-<button onclick="locateMe()">📍 My Location</button>
-<button onclick="clearRoute()">Clear route</button>
-<p id="status">Ready to navigate.</p>
-<p id="routeInfo"></p>
+  <button onclick="locateMe()">
+    📍 My Location
+  </button>
+
+  <button onclick="clearRoute()">
+    Clear route
+  </button>
+
+  <p id="status">Ready to navigate.</p>
+  <p id="routeInfo"></p>
 </div>
 
-<footer>© OpenStreetMap contributors · © CARTO</footer>
+<footer>
+  © OpenStreetMap contributors
+</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-const statusText=document.getElementById('status');
 
-const map=L.map('map').setView([1.3521,103.8198],12);
+const statusText = document.getElementById('status');
 
+const map = L.map('map').setView(
+  [1.3521, 103.8198], 12
+);
 
 const tiles = L.tileLayer(
   'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -85,273 +180,319 @@ const tiles = L.tileLayer(
 ).addTo(map);
 
 tiles.on('tileerror', () => {
-  document.getElementById('status').textContent =
-    'Map loading failed. Please check your connection.';
+  statusText.textContent =
+    'Map loading failed. Check your connection.';
 });
 
+setTimeout(() => map.invalidateSize(), 500);
 
-tiles.on('tileerror',()=>{
-statusText.textContent='Map tiles failed to load. Check your connection.';
-});
+let currentLocation = null;
+let currentMarker = null;
+let destinationMarker = null;
+let routeLine = null;
+let selectedMode = 'car';
 
-setTimeout(()=>map.invalidateSize(),500);
+function setMode(mode) {
 
-let currentLocation=null;
-let currentMarker=null;
-let destinationMarker=null;
-let routeLine=null;
-let selectedMode='car';
+  selectedMode = mode;
 
-function setMode(mode){
-  selectedMode=mode;
-
-  ['car','motorcycle','bicycle'].forEach(m=>{
-    document.getElementById(m+'Btn')
-      .classList.toggle('active',m===mode);
+  ['car', 'motorcycle', 'bicycle'].forEach(m => {
+    document.getElementById(m + 'Btn')
+      .classList.toggle('active', m === mode);
   });
 
-  if(routeLine){
+  if (routeLine) {
     map.removeLayer(routeLine);
-    routeLine=null;
+    routeLine = null;
   }
 
-  document.getElementById('routeInfo').textContent='';
+  document.getElementById('routeInfo').textContent = '';
 
-  if(mode==='car'){
-    statusText.textContent='Car mode selected. Car routing is available.';
-  }else if(mode==='motorcycle'){
-    statusText.textContent='Motorcycle mode selected. Motorcycle routing engine is not connected yet.';
-  }else{
-    statusText.textContent='Bicycle mode selected. Cycling routing engine is not connected yet.';
+  if (mode === 'car') {
+    statusText.textContent =
+      'Car mode selected.';
+  } else if (mode === 'motorcycle') {
+    statusText.textContent =
+      'Motorcycle mode selected. Calculating routes with Valhalla.';
+  } else {
+    statusText.textContent =
+      'Bicycle mode selected. Calculating routes with Valhalla.';
   }
 }
 
 setMode('car');
 
-function locateMe(){
-if(!navigator.geolocation){
-statusText.textContent='GPS is not supported.';
-return;
+function locateMe() {
+
+  if (!navigator.geolocation) {
+    statusText.textContent =
+      'GPS is not supported by this browser.';
+    return;
+  }
+
+  statusText.textContent = 'Finding GPS location...';
+
+  navigator.geolocation.getCurrentPosition(
+
+    pos => {
+
+      currentLocation = [
+        pos.coords.latitude,
+        pos.coords.longitude
+      ];
+
+      if (currentMarker) {
+        map.removeLayer(currentMarker);
+      }
+
+      currentMarker = L.marker(currentLocation)
+        .addTo(map)
+        .bindPopup('Your location');
+
+      map.setView(currentLocation, 15);
+
+      statusText.textContent =
+        'GPS found! Accuracy: ' +
+        Math.round(pos.coords.accuracy) +
+        ' metres.';
+
+    },
+
+    err => {
+
+      const messages = {
+        1: 'Location permission denied. Allow location in browser settings.',
+        2: 'GPS position unavailable. Check device location settings.',
+        3: 'GPS timed out. Try again.'
+      };
+
+      statusText.textContent =
+        messages[err.code] || err.message;
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 20000,
+      maximumAge: 0
+    }
+  );
 }
 
-statusText.textContent='Finding GPS location...';
+async function searchPlace() {
 
-navigator.geolocation.getCurrentPosition(
-pos=>{
-currentLocation=[
-pos.coords.latitude,
-pos.coords.longitude
-];
+  const query = document
+    .getElementById('destination')
+    .value.trim();
 
-if(currentMarker)map.removeLayer(currentMarker);
+  const results = document.getElementById('results');
 
-currentMarker=L.marker(currentLocation)
-.addTo(map)
-.bindPopup('Your location');
+  if (!query) {
+    statusText.textContent =
+      'Enter a destination first.';
+    return;
+  }
 
-map.setView(currentLocation,15);
+  results.innerHTML = '';
+  statusText.textContent = 'Searching places...';
 
-statusText.textContent=
-'GPS found! Accuracy: '+Math.round(pos.coords.accuracy)+' metres.';
-},
-err=>{
-const messages={
-1:'Location permission denied. Allow location in browser settings.',
-2:'GPS position unavailable. Check device location settings.',
-3:'GPS timed out. Try again.'
-};
+  try {
 
-statusText.textContent=messages[err.code]||err.message;
-},
-{
-enableHighAccuracy:true,
-timeout:20000,
-maximumAge:0
-}
-);
-}
+    const url =
+      'https://nominatim.openstreetmap.org/search?format=json&limit=5&q=' +
+      encodeURIComponent(query);
 
-async function searchPlace(){
-const query=document.getElementById('destination').value.trim();
-const results=document.getElementById('results');
+    const response = await fetch(url);
 
-if(!query){
-statusText.textContent='Enter a destination first.';
-return;
-}
+    if (!response.ok) {
+      throw new Error('Search service unavailable');
+    }
 
-results.innerHTML='';
-statusText.textContent='Searching places...';
+    const places = await response.json();
 
-try{
-const url='https://nominatim.openstreetmap.org/search?format=json&limit=5&q='+encodeURIComponent(query);
+    if (!places.length) {
+      statusText.textContent =
+        'No places found. Try another search.';
+      return;
+    }
 
-const response=await fetch(url);
-if(!response.ok)throw new Error('Search service unavailable');
+    places.forEach(place => {
 
-const places=await response.json();
+      const item = document.createElement('div');
 
-if(!places.length){
-statusText.textContent='No places found. Try another search.';
-return;
+      item.className = 'result';
+      item.textContent = place.display_name;
+
+      item.onclick = () => selectDestination(place);
+
+      results.appendChild(item);
+    });
+
+    statusText.textContent =
+      'Select your destination.';
+
+  } catch (error) {
+
+    statusText.textContent =
+      'Search failed. Please try again.';
+  }
 }
 
-places.forEach(place=>{
-const item=document.createElement('div');
-item.className='result';
-item.textContent=place.display_name;
-item.onclick=()=>selectDestination(place);
-results.appendChild(item);
-});
+function selectDestination(place) {
 
-statusText.textContent='Select your destination.';
-}catch(error){
-statusText.textContent='Search failed. Please try again.';
-}
-}
+  const destination = [
+    Number(place.lat),
+    Number(place.lon)
+  ];
 
-function selectDestination(place){
-const destination=[
-Number(place.lat),
-Number(place.lon)
-];
+  if (destinationMarker) {
+    map.removeLayer(destinationMarker);
+  }
 
-if(destinationMarker)map.removeLayer(destinationMarker);
+  destinationMarker = L.marker(destination)
+    .addTo(map)
+    .bindPopup(place.display_name)
+    .openPopup();
 
-destinationMarker=L.marker(destination)
-.addTo(map)
-.bindPopup(place.display_name)
-.openPopup();
+  document.getElementById('results').innerHTML = '';
 
-document.getElementById('results').innerHTML='';
+  if (!currentLocation) {
 
-if(!currentLocation){
-map.setView(destination,14);
-statusText.textContent='Destination selected. Tap My Location to plan your route.';
-return;
+    map.setView(destination, 14);
+
+    statusText.textContent =
+      'Destination selected. Tap My Location to plan your route.';
+
+    return;
+  }
+
+  getRoute(currentLocation, destination);
 }
 
-getRoute(currentLocation,destination);
+async function getRoute(start, end) {
+
+  statusText.textContent =
+    'Calculating ' + selectedMode + ' route...';
+
+  try {
+
+    let url;
+    let response;
+
+    if (selectedMode === 'car') {
+
+      url =
+        `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
+
+      response = await fetch(url);
+
+    } else {
+
+      const request = {
+
+        locations: [
+          {
+            lat: start[0],
+            lon: start[1]
+          },
+          {
+            lat: end[0],
+            lon: end[1]
+          }
+        ],
+
+        costing: selectedMode,
+        units: 'kilometers',
+        format: 'osrm',
+        shape_format: 'geojson'
+      };
+
+      url =
+        'https://valhalla1.openstreetmap.de/route?json=' +
+        encodeURIComponent(JSON.stringify(request));
+
+      response = await fetch(url);
+    }
+
+    if (!response.ok) {
+      throw new Error('Routing service unavailable');
+    }
+
+    const data = await response.json();
+
+    if (
+      !data.routes ||
+      !data.routes.length ||
+      !data.routes[0].geometry
+    ) {
+      throw new Error(
+        data.status_message || 'No route found'
+      );
+    }
+
+    if (routeLine) {
+      map.removeLayer(routeLine);
+    }
+
+    const route = data.routes[0];
+
+    routeLine = L.geoJSON(route.geometry, {
+      style: {
+        color: '#168bfa',
+        weight: 6,
+        opacity: 0.9
+      }
+    }).addTo(map);
+
+    map.fitBounds(
+      routeLine.getBounds(),
+      { padding: [30, 30] }
+    );
+
+    const km = (route.distance / 1000).toFixed(1);
+    const minutes = Math.round(route.duration / 60);
+
+    document.getElementById('routeInfo').textContent =
+      'Estimated route: ' +
+      km + ' km · ' + minutes + ' minutes';
+
+    statusText.textContent = 'Route displayed!';
+
+  } catch (error) {
+
+    statusText.textContent =
+      'Route calculation failed: ' + error.message;
+  }
 }
 
+function clearRoute() {
 
-async function getRoute(start,end){
-statusText.textContent='Calculating '+selectedMode+' route...';
+  if (routeLine) {
+    map.removeLayer(routeLine);
+  }
 
-try{
-let url;
-let response;
+  if (destinationMarker) {
+    map.removeLayer(destinationMarker);
+  }
 
-if(selectedMode==='car'){
-  url=`https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
-  response=await fetch(url);
-}else{
-  const request={
-    locations:[
-      {lat:start[0],lon:start[1]},
-      {lat:end[0],lon:end[1]}
-    ],
-    costing:selectedMode,
-    units:'km',
-    format:'osrm',
-    shape_format:'geojson'
-  };
+  routeLine = null;
+  destinationMarker = null;
 
-  url='https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(request));
+  document.getElementById('routeInfo').textContent = '';
+  document.getElementById('results').innerHTML = '';
 
-  response=await fetch(url);
-}
-
-if(!response.ok)throw new Error('Routing service unavailable');
-
-const data=await response.json();
-
-if(!data.routes||!data.routes.length||!data.routes[0].geometry){
-  throw new Error(data.status_message||'No route found');
-}
-
-if(routeLine)map.removeLayer(routeLine);
-
-const route=data.routes[0];
-
-routeLine=L.geoJSON(route.geometry,{
-style:{
-color:'#168bfa',
-weight:6,
-opacity:0.9
-}
-}).addTo(map);
-
-map.fitBounds(routeLine.getBounds(),{padding:[30,30]});
-
-const km=(route.distance/1000).toFixed(1);
-const minutes=Math.round(route.duration/60);
-
-document.getElementById('routeInfo').textContent=
-'Estimated route: '+km+' km · '+minutes+' minutes';
-
-statusText.textContent='Route displayed!';
-
-}catch(error){
-statusText.textContent='Route calculation failed: '+error.message;
-}
-}
-
-
-try{
-const url=`https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
-
-const response=await fetch(url);
-if(!response.ok)throw new Error('Routing service unavailable');
-
-const data=await response.json();
-
-if(data.code!=='Ok'||!data.routes.length){
-throw new Error('No route found');
-}
-
-if(routeLine)map.removeLayer(routeLine);
-
-const route=data.routes[0];
-
-routeLine=L.geoJSON(route.geometry,{
-style:{
-color:'#168bfa',
-weight:6,
-opacity:0.9
-}
-}).addTo(map);
-
-map.fitBounds(routeLine.getBounds(),{padding:[30,30]});
-
-const km=(route.distance/1000).toFixed(1);
-const minutes=Math.round(route.duration/60);
-
-document.getElementById('routeInfo').textContent=
-'Estimated route: '+km+' km · '+minutes+' minutes';
-
-statusText.textContent='Route displayed!';
-}catch(error){
-statusText.textContent='Route calculation failed: '+error.message;
-}
-}
-
-function clearRoute(){
-if(routeLine)map.removeLayer(routeLine);
-if(destinationMarker)map.removeLayer(destinationMarker);
-
-routeLine=null;
-destinationMarker=null;
-
-document.getElementById('routeInfo').textContent='';
-document.getElementById('results').innerHTML='';
-statusText.textContent='Route cleared.';
+  statusText.textContent = 'Route cleared.';
 }
 
 document.getElementById('destination')
-.addEventListener('keydown',event=>{
-if(event.key==='Enter')searchPlace();
-});
+  .addEventListener('keydown', event => {
+
+    if (event.key === 'Enter') {
+      searchPlace();
+    }
+
+  });
+
 </script>
 </body>
 </html>
