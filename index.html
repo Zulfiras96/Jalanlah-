@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+  <title>JalanLah! — ASEAN Navigation</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #101820;
+      color: white;
+    }
+    header {
+      padding: 16px;
+      background: #101820;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h2 { margin: 0; color: #45d483; }
+    header span { font-size: 12px; color: #bbb; }
+    #map { height: 68vh; width: 100%; }
+    .controls { padding: 16px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin: 4px;
+      background: #45d483;
+      color: #101820;
+      font-weight: bold;
+      font-size: 14px;
+    }
+    #status {
+      color: #ccc;
+      font-size: 13px;
+      margin: 10px 4px;
+    }
+    footer {
+      padding: 10px;
+      text-align: center;
+      color: #999;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h2>JalanLah!</h2>
+      <span>ASEAN Navigation • First GPS Test</span>
+    </div>
+    <span>🇸🇬 🇲🇾</span>
+  </header>
+
+  <div id="map"></div>
+
+  <div class="controls">
+    <button onclick="locateMe()">📍 Find My Location</button>
+    <button onclick="goSingapore()">🇸🇬 Singapore</button>
+    <p id="status">Ready. Tap Find My Location to begin.</p>
+  </div>
+
+  <footer>Map data © OpenStreetMap contributors</footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([1.3521, 103.8198], 12);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let myMarker = null;
+    let accuracyCircle = null;
+
+    function locateMe() {
+      const status = document.getElementById('status');
+
+      if (!navigator.geolocation) {
+        status.textContent = 'GPS is not supported by this browser.';
+        return;
+      }
+
+      status.textContent = 'Finding your location...';
+
+      navigator.geolocation.getCurrentPosition(
+        function(position) {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          const accuracy = position.coords.accuracy;
+
+          if (myMarker) map.removeLayer(myMarker);
+          if (accuracyCircle) map.removeLayer(accuracyCircle);
+
+          myMarker = L.marker([lat, lon])
+            .addTo(map)
+            .bindPopup('You are here!')
+            .openPopup();
+
+          accuracyCircle = L.circle([lat, lon], {
+            radius: accuracy,
+            color: '#45d483'
+          }).addTo(map);
+
+          map.setView([lat, lon], 17);
+
+          status.textContent =
+            'GPS found! Accuracy: ' + Math.round(accuracy) + ' metres.';
+        },
+        function(error) {
+          status.textContent = 'Location error: ' + error.message;
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    function goSingapore() {
+      map.setView([1.3521, 103.8198], 12);
+    }
+  </script>
+</body>
+</html>
