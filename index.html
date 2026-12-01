@@ -191,6 +191,16 @@ let currentMarker = null;
 let destinationMarker = null;
 let routeLine = null;
 let selectedMode = 'car';
+let selectedDestination = null;
+let routeRequestId = 0;
+let routeController = null;
+let routeTimeout = null;
+
+function setRouteLoading(loading) {
+  ['car', 'motorcycle', 'bicycle'].forEach(mode => {
+    document.getElementById(mode + 'Btn').disabled = loading;
+  });
+}
 
 function setMode(mode) {
 
