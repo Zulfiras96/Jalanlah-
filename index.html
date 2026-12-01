@@ -50,7 +50,11 @@ button{padding:13px;border:0;border-radius:9px;background:#45d483;color:#102018;
 <script>
 const map=L.map('map').setView([1.3521,103.8198],12);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+  subdomains:'abcd',
+  maxZoom:20,
+  attribution:'© OpenStreetMap contributors © CARTO'
+}).addTo(map);
 maxZoom:19,
 attribution:'© OpenStreetMap contributors'
 }).addTo(map);
