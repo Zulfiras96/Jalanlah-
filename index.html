@@ -235,6 +235,10 @@ getRoute(currentLocation,destination);
 }
 
 async function getRoute(start,end){
+if(selectedMode!=='car'){
+  statusText.textContent='This travel mode is selected, but its routing engine is not ready yet.';
+  return;
+}
 statusText.textContent='Calculating route...';
 
 try{
