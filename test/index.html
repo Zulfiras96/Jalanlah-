@@ -47,10 +47,14 @@ body.dark-mode #savePlace,body.dark-mode #voiceToggle,body.dark-mode #savedToggl
 body.dark-mode .savedItem{border-color:#344552}
 body.dark-mode .savedItem button:first-child{background:#17232d;color:#eef3f7}
 body.dark-mode #map .maplibregl-canvas{filter:brightness(.72) contrast(1.08)}
-body.speed-hide #actions{display:none}
+body.speed-hide #actions,body.speed-hide #navPanel,body.speed-hide #savedPanel{display:none !important}
+
+#wakeToggle{position:fixed;z-index:10;top:64px;right:12px;width:46px;height:46px;border-radius:14px;background:#101820;color:#fff;font-size:20px;box-shadow:0 2px 10px #0004}
+#wakeToggle.active{background:#45d483;color:#102018}
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
+<button id="wakeToggle" aria-label="Keep screen awake" title="Keep screen awake">☀️</button>
 <div id="speedPanel"><div id="speedValue">--</div><div id="speedUnit">KM/H</div><div id="limitValue">--</div><div id="limitCaption">SPEED LIMIT</div></div>
 <div id="voiceOverlay"><strong id="voiceHeadline">Preparing your route…</strong><small id="voiceDetail">Voice guidance is ready</small></div>
 <div id="savedPanel"><h3>Saved places</h3><button id="saveCurrent">＋ Save my current location</button><div id="savedList"></div></div>
@@ -101,13 +105,30 @@ let darkMode=false;try{darkMode=localStorage.getItem('jalanlah_dark_mode')==='1'
 applyTheme(darkMode);
 themeButton.addEventListener('click',()=>applyTheme(!document.body.classList.contains('dark-mode')));
 
-let screenWakeLock=null;
+let screenWakeLock=null,keepAwakeEnabled=false;
+const wakeButton=document.getElementById('wakeToggle');
 async function keepScreenAwake(){
- if(!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
- try{screenWakeLock=await navigator.wakeLock.request('screen');screenWakeLock.addEventListener('release',()=>{screenWakeLock=null})}
- catch(e){console.log('Screen wake lock unavailable',e)}
+ if(!keepAwakeEnabled||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
+ try{
+  if(screenWakeLock&&!screenWakeLock.released)return;
+  screenWakeLock=await navigator.wakeLock.request('screen');
+  screenWakeLock.addEventListener('release',()=>{screenWakeLock=null});
+  wakeButton.classList.add('active');wakeButton.textContent='☀️';
+ }catch(e){
+  screenWakeLock=null;wakeButton.classList.remove('active');wakeButton.textContent='🌙';
+  console.log('Screen wake lock unavailable',e);
+ }
 }
-keepScreenAwake();
+wakeButton.addEventListener('click',async()=>{
+ keepAwakeEnabled=!keepAwakeEnabled;
+ if(!keepAwakeEnabled){
+  if(screenWakeLock){try{await screenWakeLock.release()}catch(e){}screenWakeLock=null}
+  wakeButton.classList.remove('active');wakeButton.textContent='🌙';
+ }else{
+  await keepScreenAwake();
+  if(!screenWakeLock){keepAwakeEnabled=false;alert('Your browser did not allow screen-awake mode. Keep JalanLah! open and check Android battery settings.')}
+ }
+});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepScreenAwake()});
 statusEl.textContent='JalanLah! • Saved on this phone: '+item.name;
 }
