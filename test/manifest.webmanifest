@@ -1,0 +1,11 @@
+{
+  "name": "JalanLah! GPS Test",
+  "short_name": "JalanLah",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "description": "JalanLah live GPS map test",
+  "icons": []
+}
