@@ -47,7 +47,7 @@ body.dark-mode #savePlace,body.dark-mode #voiceToggle,body.dark-mode #savedToggl
 body.dark-mode .savedItem{border-color:#344552}
 body.dark-mode .savedItem button:first-child{background:#17232d;color:#eef3f7}
 body.dark-mode #map .maplibregl-canvas{filter:brightness(.72) contrast(1.08)}
-body.speed-hide #actions,body.speed-hide #navPanel,body.speed-hide #savedPanel{display:none !important}
+body.speed-hide #actions,body.speed-hide #navPanel,body.speed-hide #savedPanel,body.speed-hide .maplibregl-ctrl-bottom-right{display:none !important}
 
 #wakeToggle{position:fixed;z-index:10;top:64px;right:12px;width:46px;height:46px;border-radius:14px;background:#101820;color:#fff;font-size:20px;box-shadow:0 2px 10px #0004}
 #wakeToggle.active{background:#45d483;color:#102018}
@@ -107,26 +107,36 @@ themeButton.addEventListener('click',()=>applyTheme(!document.body.classList.con
 
 let screenWakeLock=null,keepAwakeEnabled=false;
 const wakeButton=document.getElementById('wakeToggle');
+function paintWakeButton(active){
+ wakeButton.classList.toggle('active',active);
+ wakeButton.textContent=active?'☀️':'🌙';
+ wakeButton.title=active?'Screen awake enabled':'Tap to keep screen awake';
+}
 async function keepScreenAwake(){
- if(!keepAwakeEnabled||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;
+ if(!keepAwakeEnabled||!('wakeLock' in navigator)||document.visibilityState!=='visible')return false;
  try{
-  if(screenWakeLock&&!screenWakeLock.released)return;
+  if(screenWakeLock&&!screenWakeLock.released)return true;
   screenWakeLock=await navigator.wakeLock.request('screen');
-  screenWakeLock.addEventListener('release',()=>{screenWakeLock=null});
-  wakeButton.classList.add('active');wakeButton.textContent='☀️';
+  screenWakeLock.addEventListener('release',()=>{screenWakeLock=null;paintWakeButton(false)});
+  paintWakeButton(true);return true;
  }catch(e){
-  screenWakeLock=null;wakeButton.classList.remove('active');wakeButton.textContent='🌙';
-  console.log('Screen wake lock unavailable',e);
+  screenWakeLock=null;paintWakeButton(false);console.log('Screen wake lock unavailable',e);return false;
  }
 }
+async function enableScreenAwake(){
+ keepAwakeEnabled=true;
+ const ok=await keepScreenAwake();
+ if(!ok){keepAwakeEnabled=false;paintWakeButton(false);return false}
+ return true;
+}
 wakeButton.addEventListener('click',async()=>{
- keepAwakeEnabled=!keepAwakeEnabled;
- if(!keepAwakeEnabled){
+ if(keepAwakeEnabled){
+  keepAwakeEnabled=false;
   if(screenWakeLock){try{await screenWakeLock.release()}catch(e){}screenWakeLock=null}
-  wakeButton.classList.remove('active');wakeButton.textContent='🌙';
+  paintWakeButton(false);
  }else{
-  await keepScreenAwake();
-  if(!screenWakeLock){keepAwakeEnabled=false;alert('Your browser did not allow screen-awake mode. Keep JalanLah! open and check Android battery settings.')}
+  const ok=await enableScreenAwake();
+  if(!ok)alert('Screen-awake is not supported or was blocked by this browser. Try opening JalanLah! directly in Chrome, not an in-app browser.');
  }
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepScreenAwake()});
@@ -240,7 +250,7 @@ function updateProgress(ll){const steps=routeData.legs&&routeData.legs[0]&&route
  document.getElementById('voiceDetail').textContent='In '+formatDistance(best)+' • Live route guidance';
  if(spoken!==lastSpokenStep&&(best<450||!lastSpokenStep)){lastSpokenStep=spoken;speak(spoken)}
  }if(follow)map.easeTo({center:ll,zoom:16.5,pitch:55,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})}
-startNavBtn.addEventListener('click',()=>calculateRoute(false));
+startNavBtn.addEventListener('click',()=>{enableScreenAwake();calculateRoute(false)});
 document.getElementById('savePlace').addEventListener('click',()=>{if(destination)savePlace(destinationLabel||'Saved destination',destination);else statusEl.textContent='Select a destination first.'});
 document.getElementById('voiceToggle').addEventListener('click',()=>{
  voiceEnabled=!voiceEnabled;document.getElementById('voiceToggle').textContent=voiceEnabled?'🔊 Voice on':'🔇 Voice off';
