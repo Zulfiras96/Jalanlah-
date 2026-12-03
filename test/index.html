@@ -30,6 +30,7 @@ button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:
 #navPanel{display:none;position:fixed;z-index:5;bottom:86px;left:12px;right:12px;background:white;color:#14202a;border-radius:15px;padding:12px;box-shadow:0 3px 16px #0004}
 #destinationName{font-weight:bold;font-size:14px;margin-bottom:5px}#routeSummary{font-size:13px;color:#44515c;margin:4px 0 9px}#nextTurn{font-size:14px;font-weight:bold;margin:5px 0 10px}
 #navButtons{display:flex;gap:8px;flex-wrap:wrap}
+#routeChoices{display:flex;gap:7px;overflow-x:auto;margin:7px 0;max-width:100%}#routeChoices button{flex:0 0 auto;background:#e7edf1;color:#24313b;padding:9px 11px;font-size:12px;border:2px solid transparent}#routeChoices button.active{background:#d9f7e7;border-color:#159957;color:#123b28}body.dark-mode #routeChoices button{background:#344552;color:#eef3f7}body.dark-mode #routeChoices button.active{background:#164b36;border-color:#45d483;color:#fff}
 #savePlace,#voiceToggle,#savedToggle{background:#e7edf1;color:#24313b}
 #voiceOverlay{display:none;position:fixed;z-index:7;top:62px;left:12px;right:12px;background:#102b45;color:white;padding:14px 16px;border-radius:15px;box-shadow:0 3px 15px #0005}
 #voiceOverlay strong{display:block;font-size:17px;margin-bottom:4px}
@@ -66,7 +67,8 @@ body.speed-hide #actions,body.speed-hide #savedPanel,body.speed-hide .maplibregl
 <div id="voiceOverlay"><strong id="voiceHeadline">Preparing your route…</strong><small id="voiceDetail">Voice guidance is ready</small></div>
 <div id="savedPanel"><h3>Saved places</h3><button id="saveCurrent">＋ Save my current location</button><div id="savedList"></div></div>
 <div id="searchPanel"><div id="countryRow"><span>🌍 Search country</span><select id="countrySelect" aria-label="Destination country"><option value="">Any country</option><option value="Singapore">Singapore</option><option value="Malaysia">Malaysia</option><option value="Indonesia">Indonesia</option><option value="Thailand">Thailand</option><option value="Brunei">Brunei</option><option value="Vietnam">Vietnam</option><option value="Cambodia">Cambodia</option><option value="Philippines">Philippines</option><option value="Japan">Japan</option><option value="South Korea">South Korea</option><option value="Australia">Australia</option><option value="United Kingdom">United Kingdom</option><option value="United States">United States</option></select></div><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="routeOptions"><select id="travelMode" aria-label="Travel mode"><option value="motorcycle">🏍 Motorcycle</option><option value="bicycle">🚲 Bicycle</option><option value="auto">🚗 Car</option></select><select id="tollPreference" aria-label="Toll preference"><option value="include">Tolls: Include</option><option value="avoid">Tolls: Prefer avoid</option></select></div><div id="mapLayers"><button id="tollLayer">🛣 Toll locations</button><button id="borderLayer">🛂 Border locations</button></div><div id="results"></div></div>
-<div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button><button id="voiceToggle">🔊 Voice on</button><button id="stopNav">Stop</button></div></div>
+<div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div>
+<div id="routeChoices" aria-label="Alternative routes"></div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button><button id="voiceToggle">🔊 Voice on</button><button id="stopNav">Stop</button></div></div>
 <div id="actions"><button id="locate">📍 Find my location</button><button id="savedToggle">★ Saved</button><button id="follow" aria-label="Follow location">⌖</button></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -86,6 +88,7 @@ map.on('load',()=>{
 let mapLoaded=false;map.on('load',()=>{mapLoaded=true});map.on('error',e=>{if(e&&e.error){console.log(e.error);if(!mapLoaded)statusEl.textContent='JalanLah! • Map download failed. Check connection and reload.'}});setTimeout(()=>{if(!mapLoaded)statusEl.textContent='JalanLah! • Map is taking too long. Check connection or reload.'},15000);
 let gpsMarker=null,last=null,watchId=null,destination=null,destinationLabel='',routeData=null,navigating=false,lastReroute=0,follow=true,pendingStartNavigation=false;
 let routeMode='motorcycle',showTolls=false,showBorders=false,poiMarkers=[];
+let routeAlternatives=[],selectedRouteIndex=0,routeAvoidPreference=false;
 let lastFix=null,currentSpeed=0,postedLimit=null,lastLimitLookup=0,overLimitActive=false,audioCtx=null;
 let voiceEnabled=true,lastSpokenStep='',savedPlaces=loadSavedPlaces();
 function loadSavedPlaces(){try{return JSON.parse(localStorage.getItem('jalanlah_saved_places')||'[]')}catch(e){return []}}
@@ -349,27 +352,48 @@ async function calculateRoute(isReroute=false){
   if(mode==='motorcycle')costingOptions.motorcycle={use_highways:0.5,use_trails:0.0,use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
   if(mode==='bicycle')costingOptions.bicycle={bicycle_type:'Road'};
   if(mode==='auto')costingOptions.auto={use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
-  const payload={locations:[{lat:last.latitude,lon:last.longitude},{lat:destination[1],lon:destination[0]}],costing:mode,costing_options:costingOptions,units:'kilometers',language:'en',shape_format:'polyline6',filters:{action:'exclude',attributes:[]}};
+  const payload={locations:[{lat:last.latitude,lon:last.longitude},{lat:destination[1],lon:destination[0]}],costing:mode,costing_options:costingOptions,alternates:3,units:'kilometers',language:'en',shape_format:'polyline6',filters:{action:'exclude',attributes:[]}};
   const response=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(payload)));
   if(!response.ok)throw Error('Routing service unavailable ('+response.status+'). Retry shortly.');
   const data=await response.json();
   if(!data.trip||!data.trip.legs||!data.trip.legs.length)throw Error(data.error||data.status_message||'No route found for this travel mode.');
-  const trip=data.trip,leg=trip.legs[0],coords=decodePolyline6(leg.shape||'');
-  if(coords.length<2)throw Error('The routing service returned no usable route geometry.');
-  const maneuvers=leg.maneuvers||[];
-  const steps=maneuvers.map(m=>({instruction:m.instruction||'Continue',name:m.street_names&&m.street_names.join(', '),distance:(m.length||0)*1000,maneuver:{type:m.type===1?'depart':m.type===4?'turn':m.type===5?'merge':m.type===6?'roundabout':m.type===9?'arrive':'continue',modifier:m.verbal_pre_transition_instruction||'',location:coords[Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0))]}}));
-  const summary=trip.summary||{};
-  routeData={geometry:{coordinates:coords},legs:[{steps}],distance:(summary.length||0)*1000,duration:summary.time||0,summary};
-  if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
-  map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}});
-  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':mode==='bicycle'?'#16a36a':mode==='motorcycle'?'#1677ff':'#8a58d6','line-width':7,'line-opacity':0.9}});
+  routeAvoidPreference=avoid;
+  routeAlternatives=[data.trip,...(Array.isArray(data.alternates)?data.alternates.map(item=>item.trip||item):[])].filter(t=>t&&t.legs&&t.legs.length).slice(0,4);
+  if(!routeAlternatives.length)throw Error('The routing service returned no usable routes.');
+  const choices=document.getElementById('routeChoices');choices.innerHTML='';
+  routeAlternatives.forEach((trip,index)=>{
+   const summary=trip.summary||{},button=document.createElement('button');button.type='button';
+   button.textContent=(index===0?'Recommended':'Alternative '+index)+' · '+(summary.length||0).toFixed(1)+' km · '+Math.max(1,Math.round((summary.time||0)/60))+' min';
+   button.addEventListener('click',()=>chooseRoute(index));choices.appendChild(button);
+  });
+  chooseRoute(0);
   navigating=true;follow=true;pendingStartNavigation=false;lastSpokenStep='';
   document.getElementById('voiceOverlay').style.display='block';document.getElementById('searchPanel').style.display='none';
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){}
   map.easeTo({center:[last.longitude,last.latitude],zoom:16.5,pitch:55,bearing:last.heading==null?map.getBearing():last.heading,duration:900});
-  routeSummaryEl.textContent=names[mode]+' • '+(summary.length||0).toFixed(1)+' km • about '+Math.max(1,Math.round((summary.time||0)/60))+' min'+(avoid&&mode==='auto'?' • Toll avoidance requested':'');
   startNavBtn.textContent='Navigation active';startNavBtn.disabled=false;updateProgress([last.longitude,last.latitude]);
  }catch(err){pendingStartNavigation=false;routeSummaryEl.textContent='Route failed: '+err.message;startNavBtn.textContent='▶ Try again';startNavBtn.disabled=false}
+}
+function routeTripToData(trip){
+ const leg=trip.legs&&trip.legs[0];if(!leg)throw Error('This alternative has no route details.');
+ const coords=decodePolyline6(leg.shape||'');if(coords.length<2)throw Error('This alternative has no usable route geometry.');
+ const maneuvers=leg.maneuvers||[];
+ const steps=maneuvers.map(m=>({instruction:m.instruction||'Continue',name:m.street_names&&m.street_names.join(', '),distance:(m.length||0)*1000,maneuver:{type:m.type===1?'depart':m.type===4?'turn':m.type===5?'merge':m.type===6?'roundabout':m.type===9?'arrive':'continue',modifier:m.verbal_pre_transition_instruction||'',location:coords[Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0))]}}));
+ const summary=trip.summary||{};
+ return {geometry:{coordinates:coords},legs:[{steps}],distance:(summary.length||0)*1000,duration:summary.time||0,summary};
+}
+function chooseRoute(index){
+ const trip=routeAlternatives[index];if(!trip)return;
+ try{
+  const mode=routeMode,summary=trip.summary||{},names={motorcycle:'Motorcycle',bicycle:'Bicycle',auto:'Car'};
+  routeData=routeTripToData(trip);selectedRouteIndex=index;
+  if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
+  map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:routeData.geometry.coordinates}}});
+  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':mode==='bicycle'?'#16a36a':mode==='motorcycle'?'#1677ff':'#8a58d6','line-width':index===0?7:6,'line-opacity':index===0?0.92:0.82}});
+  document.querySelectorAll('#routeChoices button').forEach((b,i)=>b.classList.toggle('active',i===index));
+  routeSummaryEl.textContent=names[mode]+' • '+(summary.length||0).toFixed(1)+' km • about '+Math.max(1,Math.round((summary.time||0)/60))+' min • '+(index===0?'Recommended route':'Alternative '+index)+(routeAvoidPreference&&mode!=='bicycle'?' • toll avoidance requested':'');
+  if(navigating){lastSpokenStep='';updateProgress([last.longitude,last.latitude]);}
+ }catch(err){routeSummaryEl.textContent='Unable to select route: '+err.message}
 }
 function nearestRouteDistance(ll){if(!routeData)return Infinity;let best=Infinity;for(const c of routeData.geometry.coordinates){const d=distanceMeters(ll,[c[0],c[1]]);if(d<best)best=d}return best}
 function distanceMeters(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
