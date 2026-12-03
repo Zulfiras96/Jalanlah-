@@ -48,7 +48,7 @@ button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
 const navPanel=document.getElementById('navPanel'),destinationNameEl=document.getElementById('destinationName'),routeSummaryEl=document.getElementById('routeSummary'),nextTurnEl=document.getElementById('nextTurn'),startNavBtn=document.getElementById('startNav');
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[103.8198,1.3521],zoom:11,pitch:0,bearing:0,attributionControl:true,fadeDuration:0,maxTileCacheSize:100,refreshExpiredTiles:false,antialias:false});
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[103.8198,1.3521],zoom:11,pitch:0,bearing:0,attributionControl:true});
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 map.on('load',()=>{
  statusEl.textContent='JalanLah! • 3D map ready';
@@ -59,7 +59,7 @@ map.on('load',()=>{
  }
  }catch(e){console.log('3D building layer unavailable',e)}
 });
-map.on('error',e=>{if(e&&e.error)console.log(e.error)});
+map.on('error',e=>{if(e&&e.error){console.log(e.error);statusEl.textContent='JalanLah! • Map tile error. Check internet and reload.'}});
 let gpsMarker=null,last=null,watchId=null,destination=null,destinationLabel='',routeData=null,navigating=false,lastReroute=0,follow=true;
 let lastFix=null,currentSpeed=0,postedLimit=null,lastLimitLookup=0,overLimitActive=false,audioCtx=null;
 let voiceEnabled=true,lastSpokenStep='',savedPlaces=loadSavedPlaces();
