@@ -324,34 +324,50 @@ searchForm.addEventListener('submit',async e=>{
 });
 function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
 function instruction(step){if(step.instruction)return step.instruction;const t=step.maneuver&&step.maneuver.type,m=step.maneuver&&step.maneuver.modifier,s=step.name?' onto '+step.name:'';if(t==='arrive')return 'You have arrived';if(t==='depart')return 'Head '+(m||'ahead')+s;if(t==='turn')return 'Turn '+(m||'ahead')+s;if(t==='roundabout'||t==='rotary')return 'Enter the roundabout'+s;if(t==='merge')return 'Merge '+(m||'ahead')+s;return (t||'Continue')+(s||' ahead')}
-function decodePolyline6(str){let index=0,lat=0,lon=0,coords=[];while(index<str.length){let result=0,shift=0,ch;do{ch=str.charCodeAt(index++)-63;result|=(ch&31)<<shift;shift+=5}while(ch>=32);lat+=(result&1)?~(result>>1):(result>>1);result=0;shift=0;do{ch=str.charCodeAt(index++)-63;result|=(ch&31)<<shift;shift+=5}while(ch>=32);lon+=(result&1)?~(result>>1):(result>>1);coords.push([lon/1e6,lat/1e6])}return coords}
+function decodePolyline6(str){
+ let index=0,lat=0,lon=0,coords=[];
+ while(index<str.length){
+  let result=0,shift=0,ch;
+  do{ch=str.charCodeAt(index++)-63;result|=(ch&31)<<shift;shift+=5}while(ch>=32);
+  lat+=(result&1)?~(result>>1):(result>>1);
+  result=0;shift=0;
+  do{ch=str.charCodeAt(index++)-63;result|=(ch&31)<<shift;shift+=5}while(ch>=32);
+  lon+=(result&1)?~(result>>1):(result>>1);
+  coords.push([lon/1e6,lat/1e6]);
+ }
+ return coords;
+}
 async function calculateRoute(isReroute=false){
  if(!destination){routeSummaryEl.textContent='Choose a destination first.';return}
  if(!last){pendingStartNavigation=true;routeSummaryEl.textContent='Waiting for GPS fix… Keep location enabled and wait a few seconds.';startNavBtn.disabled=true;startNavBtn.textContent='Waiting for GPS…';startGPS();return}
  lastReroute=Date.now();startNavBtn.disabled=true;startNavBtn.textContent='Calculating…';
- const names={motorcycle:'Motorcycle',bicycle:'Bicycle',auto:'Car'},mode=routeMode;routeSummaryEl.textContent='Finding a '+names[mode]+' route…';
+ const names={motorcycle:'Motorcycle',bicycle:'Bicycle',auto:'Car'},mode=routeMode;
+ routeSummaryEl.textContent='Finding a '+names[mode]+' route…';
  try{
-  const avoid=document.getElementById('tollPreference').value==='avoid',opts={};
-  if(mode==='motorcycle')opts.motorcycle={use_highways:0.5,use_trails:0,use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
-  if(mode==='bicycle')opts.bicycle={bicycle_type:'road'};
-  if(mode==='auto')opts.auto={use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
-  const payload={locations:[{lat:last.latitude,lon:last.longitude},{lat:destination[1],lon:destination[0]}],costing:mode,costing_options:opts,units:'kilometers',language:'en',format:'osrm',shape_format:'geojson',banner_instructions:true,voice_instructions:true,admin_crossings:true};
-  const response=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(payload)),{headers:{'X-Client-Id':'jalanlah-github-pages'}});
+  const avoid=document.getElementById('tollPreference').value==='avoid';
+  const costingOptions={};
+  if(mode==='motorcycle')costingOptions.motorcycle={use_highways:0.5,use_trails:0.0};
+  if(mode==='bicycle')costingOptions.bicycle={bicycle_type:'Road'};
+  if(mode==='auto')costingOptions.auto={use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
+  const payload={locations:[{lat:last.latitude,lon:last.longitude},{lat:destination[1],lon:destination[0]}],costing:mode,costing_options:costingOptions,units:'kilometers',language:'en',shape_format:'polyline6',filters:{action:'exclude',attributes:[]}};
+  const response=await fetch('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(payload)));
   if(!response.ok)throw Error('Routing service unavailable ('+response.status+'). Retry shortly.');
-  const data=await response.json();if(!data.routes||!data.routes.length)throw Error(data.error||data.status_message||'No route found.');
-  const trip=data.routes[0],leg=trip.legs&&trip.legs[0];if(!leg)throw Error('Route directions are incomplete.');
-  let coords=leg.geometry&&leg.geometry.coordinates;if(!coords&&typeof leg.geometry==='string')coords=decodePolyline6(leg.geometry);
-  if(!coords&&leg.steps&&leg.steps[0]&&typeof leg.steps[0].geometry==='string')coords=decodePolyline6(leg.steps[0].geometry);
-  if(!coords||coords.length<2)throw Error('Route geometry is missing.');
-  routeData={geometry:{coordinates:coords},legs:[{steps:leg.steps||[]}],distance:trip.distance*1000,duration:trip.duration,summary:trip};
+  const data=await response.json();
+  if(!data.trip||!data.trip.legs||!data.trip.legs.length)throw Error(data.error||data.status_message||'No route found for this travel mode.');
+  const trip=data.trip,leg=trip.legs[0],coords=decodePolyline6(leg.shape||'');
+  if(coords.length<2)throw Error('The routing service returned no usable route geometry.');
+  const maneuvers=leg.maneuvers||[];
+  const steps=maneuvers.map(m=>({instruction:m.instruction||'Continue',name:m.street_names&&m.street_names.join(', '),distance:(m.length||0)*1000,maneuver:{type:m.type===1?'depart':m.type===4?'turn':m.type===5?'merge':m.type===6?'roundabout':m.type===9?'arrive':'continue',modifier:m.verbal_pre_transition_instruction||'',location:coords[Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0))]}}));
+  const summary=trip.summary||{};
+  routeData={geometry:{coordinates:coords},legs:[{steps}],distance:(summary.length||0)*1000,duration:summary.time||0,summary};
   if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
   map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}});
   map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':mode==='bicycle'?'#16a36a':mode==='motorcycle'?'#1677ff':'#8a58d6','line-width':7,'line-opacity':0.9}});
-  navigating=true;follow=true;pendingStartNavigation=false;lastSpokenStep='';document.getElementById('voiceOverlay').style.display='block';document.getElementById('searchPanel').style.display='none';
+  navigating=true;follow=true;pendingStartNavigation=false;lastSpokenStep='';
+  document.getElementById('voiceOverlay').style.display='block';document.getElementById('searchPanel').style.display='none';
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){}
   map.easeTo({center:[last.longitude,last.latitude],zoom:16.5,pitch:55,bearing:last.heading==null?map.getBearing():last.heading,duration:900});
-  const flags=[];if(trip.summary&&trip.summary.has_toll)flags.push('toll roads');if(trip.summary&&trip.summary.has_ferry)flags.push('ferry');if(trip.summary&&trip.summary.has_highway)flags.push('highways');
-  routeSummaryEl.textContent=names[mode]+' • '+trip.distance.toFixed(1)+' km • about '+Math.max(1,Math.round(trip.duration/60))+' min'+(flags.length?' • Includes '+flags.join(', '):'');
+  routeSummaryEl.textContent=names[mode]+' • '+(summary.length||0).toFixed(1)+' km • about '+Math.max(1,Math.round((summary.time||0)/60))+' min'+(avoid&&mode==='auto'?' • Toll avoidance requested':'');
   startNavBtn.textContent='Navigation active';startNavBtn.disabled=false;updateProgress([last.longitude,last.latitude]);
  }catch(err){pendingStartNavigation=false;routeSummaryEl.textContent='Route failed: '+err.message;startNavBtn.textContent='▶ Try again';startNavBtn.disabled=false}
 }
