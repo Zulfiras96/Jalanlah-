@@ -405,7 +405,29 @@ searchForm.addEventListener('submit',async e=>{
  }catch(err){resultsEl.innerHTML='<div class="result">Search failed. Check your internet connection.</div>';statusEl.textContent='JalanLah! • Search error'}
 });
 function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
-function instruction(step){if(step.instruction)return step.instruction;const t=step.maneuver&&step.maneuver.type,m=step.maneuver&&step.maneuver.modifier,s=step.name?' onto '+step.name:'';if(t==='arrive')return 'You have arrived';if(t==='depart')return 'Head '+(m||'ahead')+s;if(t==='turn')return 'Turn '+(m||'ahead')+s;if(t==='roundabout'||t==='rotary')return 'Enter the roundabout'+s;if(t==='merge')return 'Merge '+(m||'ahead')+s;return (t||'Continue')+(s||' ahead')}
+function instruction(step){
+ const man=step.maneuver||{},t=man.type,m=man.modifier||'',s=step.name?' onto '+step.name:'';
+ if(t==='arrive')return 'You have arrived';
+ if(t==='depart')return 'Head straight'+s;
+ if(t==='turn'){
+  const direction=man.turnDirection||(/uturn|u-turn/i.test(m)?'U-turn':/left/i.test(m)?'left':/right/i.test(m)?'right':'straight');
+  return direction==='U-turn'?'Make a U-turn'+s:direction==='straight'?'Continue straight'+s:'Turn '+direction+s;
+ }
+ if(t==='roundabout'||t==='rotary')return 'Enter the roundabout'+s;
+ if(t==='merge')return 'Merge'+s;
+ let text=step.instruction||'Continue straight'+s;
+ text=text.replace(/\\b(north|northeast|north east|east|southeast|south east|south|southwest|south west|west|northwest|north west)\\b/gi,'straight');
+ text=text.replace(/\\b(head|continue) straight\\b/gi,'$1 straight');
+ return text;
+}
+function getTurnDirection(beginHeading,endHeading){
+ if(!Number.isFinite(beginHeading)||!Number.isFinite(endHeading))return 'straight';
+ let delta=((endHeading-beginHeading+540)%360)-180;
+ if(Math.abs(delta)>=150)return 'U-turn';
+ if(delta>=25)return 'right';
+ if(delta<=-25)return 'left';
+ return 'straight';
+}
 function decodePolyline6(str){
  let index=0,lat=0,lon=0,coords=[];
  while(index<str.length){
@@ -459,7 +481,7 @@ function routeTripToData(trip){
  const leg=trip.legs&&trip.legs[0];if(!leg)throw Error('This alternative has no route details.');
  const coords=decodePolyline6(leg.shape||'');if(coords.length<2)throw Error('This alternative has no usable route geometry.');
  const maneuvers=leg.maneuvers||[];
- const steps=maneuvers.map(m=>({instruction:m.instruction||'Continue',name:m.street_names&&m.street_names.join(', '),distance:(m.length||0)*1000,maneuver:{type:m.type===1?'depart':m.type===4?'turn':m.type===5?'merge':m.type===6?'roundabout':m.type===9?'arrive':'continue',modifier:m.verbal_pre_transition_instruction||'',location:coords[Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0))]}}));
+ const steps=maneuvers.map(m=>({instruction:m.instruction||'Continue',name:m.street_names&&m.street_names.join(', '),distance:(m.length||0)*1000,maneuver:{type:m.type===1?'depart':m.type===4?'turn':m.type===5?'merge':m.type===6?'roundabout':m.type===9?'arrive':'continue',modifier:m.verbal_pre_transition_instruction||'',turnDirection:getTurnDirection(m.begin_heading,m.end_heading),location:coords[Math.max(0,Math.min(coords.length-1,m.begin_shape_index||0))]}}));
  const summary=trip.summary||{};
  return {geometry:{coordinates:coords},legs:[{steps}],distance:(summary.length||0)*1000,duration:summary.time||0,summary};
 }
