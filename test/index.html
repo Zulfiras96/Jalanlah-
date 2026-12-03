@@ -85,8 +85,32 @@ function setGpsMarker(ll){
  if(!gpsMarker){const el=document.createElement('div');el.style.cssText='width:18px;height:18px;border:3px solid white;border-radius:50%;background:#1677ff;box-shadow:0 1px 8px #333';gpsMarker=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
  else gpsMarker.setLngLat(ll);
 }
+function updateSpeedometer(coords){
+ const valueEl=document.getElementById('speedValue');
+ const now=Date.now();
+ let kmh=null;
+ if(Number.isFinite(coords.speed)&&coords.speed>=0){
+   kmh=coords.speed*3.6;
+ }else if(lastFix){
+   const elapsed=(now-lastFix.time)/1000;
+   if(elapsed>=1&&elapsed<=12&&Number.isFinite(coords.latitude)&&Number.isFinite(coords.longitude)){
+     const moved=distanceMeters([lastFix.lon,lastFix.lat],[coords.longitude,coords.latitude]);
+     const accuracy=Math.max(Number(coords.accuracy)||999,Number(lastFix.accuracy)||999);
+     if(accuracy<=35&&moved>=2)kmh=(moved/elapsed)*3.6;
+     else if(accuracy<=35&&moved<2)kmh=0;
+   }
+ }
+ if(kmh!==null&&Number.isFinite(kmh)){
+   currentSpeed=Math.max(0,Math.min(250,Math.round(kmh)));
+   valueEl.textContent=String(currentSpeed);
+   checkSpeedWarning();
+ }else{
+   valueEl.textContent='--';
+ }
+ lastFix={lat:coords.latitude,lon:coords.longitude,time:now,accuracy:coords.accuracy};
+}
 function onPosition(p){
- last=p.coords;const ll=[last.longitude,last.latitude];setGpsMarker(ll);
+ last=p.coords;const ll=[last.longitude,last.latitude];setGpsMarker(ll);updateSpeedometer(last);
  if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow)map.easeTo({center:ll,zoom:15.5,duration:350})}
  if(navigating&&routeData){updateProgress(ll);if(isOffRoute(ll)&&Date.now()-lastReroute>15000)calculateRoute(true)}
 }
