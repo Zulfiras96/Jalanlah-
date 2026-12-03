@@ -93,6 +93,8 @@ function savePlace(name,coords){
  const item={name:name||'Saved location',lat:coords[1],lon:coords[0]};
  if(existing>=0)savedPlaces[existing]=item;else savedPlaces.unshift(item);
  savedPlaces=savedPlaces.slice(0,50);persistSavedPlaces();renderSavedPlaces();
+statusEl.textContent='JalanLah! • Saved on this phone: '+item.name;
+}
 
 const themeButton=document.getElementById('themeToggle');
 function applyTheme(dark){
@@ -140,8 +142,6 @@ wakeButton.addEventListener('click',async()=>{
  }
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepScreenAwake()});
-statusEl.textContent='JalanLah! • Saved on this phone: '+item.name;
-}
 function speak(text){
  if(!voiceEnabled||!('speechSynthesis'in window)||!text)return;
  try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-SG';utterance.rate=0.95;utterance.pitch=1;window.speechSynthesis.speak(utterance)}catch(e){}
