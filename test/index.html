@@ -177,6 +177,7 @@ function updateSpeedometer(coords){
 }
 function onPosition(p){
  last=p.coords;const ll=[last.longitude,last.latitude];setGpsMarker(ll);updateSpeedometer(last);
+ if(Number(last.accuracy)<=50&&Date.now()-lastLimitLookup>30000)lookupSpeedLimit(last.latitude,last.longitude);
  if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow)map.easeTo({center:ll,zoom:15.5,duration:350})}
  if(pendingStartNavigation&&destination){pendingStartNavigation=false;calculateRoute(false)}
  if(navigating&&routeData){updateProgress(ll);if(isOffRoute(ll)&&Date.now()-lastReroute>15000)calculateRoute(true)}
@@ -189,7 +190,7 @@ async function lookupSpeedLimit(lat,lon){
  if(!response.ok)throw new Error('OSM lookup unavailable');
  const data=await response.json();let best=null,bestD=Infinity;
  for(const el of (data.elements||[])){if(!el.center||!el.tags||!el.tags.maxspeed)continue;
- const d=distanceMeters([lon,lat],[el.center.lon,el.center.lat]);if(d<bestD){bestD=d;best=el.tags.maxspeed}}
+ const d=distanceMeters([lon,lat],[el.center.lon,el.center.lat]);if(d<=45&&d<bestD){bestD=d;best=el.tags.maxspeed}}
  if(best){const parsed=parseSpeedLimit(best);if(parsed){postedLimit=parsed;document.getElementById('limitValue').textContent=String(parsed);checkSpeedWarning();return}}
  postedLimit=null;document.getElementById('limitValue').textContent='--';
  }catch(e){document.getElementById('limitValue').textContent='--'}
