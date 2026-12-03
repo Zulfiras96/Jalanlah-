@@ -47,7 +47,7 @@ body.dark-mode #savePlace,body.dark-mode #voiceToggle,body.dark-mode #savedToggl
 body.dark-mode .savedItem{border-color:#344552}
 body.dark-mode .savedItem button:first-child{background:#17232d;color:#eef3f7}
 body.dark-mode #map .maplibregl-canvas{filter:brightness(.72) contrast(1.08)}
-body.speed-hide #actions,body.speed-hide #navPanel,body.speed-hide #savedPanel,body.speed-hide .maplibregl-ctrl-bottom-right{display:none !important}
+body.speed-hide #actions,body.speed-hide #savedPanel,body.speed-hide .maplibregl-ctrl-bottom-right{display:none !important}
 
 #wakeToggle{position:fixed;z-index:10;top:64px;right:12px;width:46px;height:46px;border-radius:14px;background:#101820;color:#fff;font-size:20px;box-shadow:0 2px 10px #0004}
 #wakeToggle.active{background:#45d483;color:#102018}
@@ -210,8 +210,32 @@ function playSpeedChime(){
  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.setValueAtTime(0.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(0.18,audioCtx.currentTime+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.22);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+0.23);
  }catch(e){}
 }
-function onError(e){const m={1:'Location permission denied. Chrome site settings → Location → Allow.',2:'Location unavailable. Turn on phone Location/GPS.',3:'GPS timed out. Move outdoors and retry.'};statusEl.textContent='JalanLah! • '+(m[e.code]||e.message)}
-function startGPS(){if(!navigator.geolocation){statusEl.textContent='This browser does not support GPS.';return}statusEl.textContent='Requesting precise location…';if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:1500,timeout:20000})}
+function onError(e){
+ const m={1:'Location permission denied. Allow location access in Chrome site settings.',2:'Location unavailable. Turn on phone Location/GPS and try outdoors.',3:'GPS timed out. Move outdoors and tap Try again.'};
+ const message=m[e.code]||('GPS error: '+(e.message||'Unknown location error'));
+ statusEl.textContent='JalanLah! • '+message;
+ if(pendingStartNavigation){
+  pendingStartNavigation=false;
+  startNavBtn.disabled=false;
+  startNavBtn.textContent='▶ Try again';
+  routeSummaryEl.textContent=message;
+ }
+}
+function startGPS(){
+ if(!navigator.geolocation){
+  const message='This browser does not support GPS. Open JalanLah! in Chrome.';
+  statusEl.textContent='JalanLah! • '+message;
+  if(pendingStartNavigation){pendingStartNavigation=false;startNavBtn.disabled=false;startNavBtn.textContent='▶ Try again';routeSummaryEl.textContent=message}
+  return;
+ }
+ statusEl.textContent='Requesting precise location…';
+ try{
+  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:1500,timeout:20000});
+ }catch(err){
+  onError({code:0,message:err.message});
+ }
+}
 
 let suggestionTimer=null,suggestionRequest=0;
 function featureDistance(feature){
