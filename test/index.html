@@ -6,21 +6,27 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box}html,body,#map{height:100%;margin:0;font-family:Arial,sans-serif}
-#status{position:fixed;z-index:1000;top:12px;left:12px;right:12px;background:#101820;color:white;padding:13px 15px;border-radius:14px;font-size:14px;box-shadow:0 2px 12px #0004}
+#status{position:fixed;z-index:1000;top:12px;left:12px;right:12px;background:#101820;color:white;padding:12px 14px;border-radius:14px;font-size:13px;box-shadow:0 2px 12px #0004}
+#searchPanel{position:fixed;z-index:1100;top:62px;left:12px;right:12px}
+#searchForm{display:flex;gap:7px;background:white;padding:7px;border-radius:13px;box-shadow:0 2px 12px #0003}
+#searchInput{min-width:0;flex:1;border:0;outline:0;padding:9px;font-size:15px;color:#17212b}
+button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:bold;background:#45d483;color:#102018}
+#results{display:none;margin-top:6px;background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px #0003;max-height:45vh;overflow-y:auto}
+.result{display:block;width:100%;text-align:left;background:white;color:#17212b;border-radius:0;padding:12px;border-bottom:1px solid #e8edf0;font-weight:normal;line-height:1.35}
+.result small{display:block;color:#64717d;margin-top:3px;font-size:12px}
 #actions{position:fixed;z-index:1000;bottom:22px;left:14px;right:14px;display:flex;gap:10px}
-button{border:0;border-radius:14px;padding:15px 16px;font-size:15px;font-weight:bold;background:#45d483;color:#102018;box-shadow:0 2px 10px #0003}
-#locate{flex:1}#follow{width:58px;font-size:22px}
+#locate{flex:1;padding:15px}#follow{width:58px;font-size:22px}
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Starting map…</div>
+<div id="searchPanel"><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="results"></div></div>
 <div id="actions"><button id="locate">📍 Find my location</button><button id="follow" aria-label="Follow location">⌖</button></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const statusEl=document.getElementById('status');
+const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
 const map=L.map('map',{zoomControl:false}).setView([1.3521,103.8198],12);
 L.control.zoom({position:'bottomright'}).addTo(map);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map)
-.on('tileerror',()=>statusEl.textContent='Map tiles failed. Check your internet connection.');
-let marker=null,accuracyCircle=null,last=null,follow=true,watchId=null;
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map).on('tileerror',()=>statusEl.textContent='Map tiles failed. Check your internet connection.');
+let marker=null,accuracyCircle=null,last=null,follow=true,watchId=null,searchMarkers=[];
 function onPosition(p){last=p.coords;const ll=[last.latitude,last.longitude];
 if(!marker){marker=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#168bfa',fillOpacity:1}).addTo(map);accuracyCircle=L.circle(ll,{radius:last.accuracy,color:'#168bfa',weight:1,fillOpacity:.08}).addTo(map)}
 else{marker.setLatLng(ll);accuracyCircle.setLatLng(ll);accuracyCircle.setRadius(last.accuracy)}
@@ -33,9 +39,36 @@ statusEl.textContent='Requesting precise location…';
 if(watchId!==null)navigator.geolocation.clearWatch(watchId);
 watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:1500,timeout:20000});
 }
+searchForm.addEventListener('submit',async e=>{
+e.preventDefault();const q=searchInput.value.trim();if(!q)return;
+resultsEl.style.display='block';resultsEl.innerHTML='<div class="result">Searching…</div>';
+try{
+const url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=7&lang=en';
+const response=await fetch(url,{headers:{'Accept':'application/json'}});
+if(!response.ok)throw new Error('Search service returned '+response.status);
+const data=await response.json();const features=data.features||[];
+if(!features.length){resultsEl.innerHTML='<div class="result">No places found. Try another name.</div>';return}
+resultsEl.innerHTML='';
+features.forEach(feature=>{
+const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;
+if(!coords)return;const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
+const detail=[p.district,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
+const b=document.createElement('button');b.type='button';b.className='result';b.textContent=name;
+const small=document.createElement('small');small.textContent=detail;b.appendChild(small);
+b.addEventListener('click',()=>{
+const lat=coords[1],lon=coords[0];follow=false;map.setView([lat,lon],17);
+searchMarkers.forEach(m=>map.removeLayer(m));searchMarkers=[];
+const m=L.marker([lat,lon]).addTo(map).bindPopup('<b>'+escapeHtml(name)+'</b><br>'+escapeHtml(detail)).openPopup();searchMarkers.push(m);
+resultsEl.style.display='none';statusEl.textContent='JalanLah! • Showing: '+name;
+});resultsEl.appendChild(b);
+});
+}catch(err){resultsEl.innerHTML='<div class="result">Search failed. Check your internet connection and try again.</div>';statusEl.textContent='JalanLah! • Search error: '+err.message}
+});
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 map.on('dragstart',()=>follow=false);
 document.getElementById('locate').onclick=()=>{follow=true;if(last)map.setView([last.latitude,last.longitude],17);else startGPS()};
 document.getElementById('follow').onclick=()=>{follow=true;if(last)map.setView([last.latitude,last.longitude],17);else startGPS()};
+document.addEventListener('click',e=>{if(!document.getElementById('searchPanel').contains(e.target))resultsEl.style.display='none'});
 window.addEventListener('online',()=>{statusEl.textContent='Internet restored. Map reconnecting…';map.invalidateSize()});
 window.addEventListener('resize',()=>map.invalidateSize());
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
