@@ -120,13 +120,13 @@ let gpsMarker=null,last=null,watchId=null,destination=null,destinationLabel='',r
 let routeMode='motorcycle',showTolls=false,showBorders=false,poiMarkers=[];
 let routeAlternatives=[],selectedRouteIndex=0,routeAvoidPreference=false;
 let lastFix=null,currentSpeed=0,postedLimit=null,lastLimitLookup=0,overLimitActive=false,audioCtx=null;
-let voiceEnabled=true,lastSpokenStep='',savedPlaces=loadSavedPlaces();
+let voiceEnabled=true,lastSpokenStep='',guidanceStepIndex=0,savedPlaces=loadSavedPlaces();
 function loadSavedPlaces(){try{return JSON.parse(localStorage.getItem('jalanlah_saved_places')||'[]')}catch(e){return []}}
 function persistSavedPlaces(){try{localStorage.setItem('jalanlah_saved_places',JSON.stringify(savedPlaces))}catch(e){statusEl.textContent='Unable to save: browser storage is unavailable.'}}
 function renderSavedPlaces(){
  const list=document.getElementById('savedList');list.innerHTML='';
  if(!savedPlaces.length){const empty=document.createElement('p');empty.textContent='No saved places yet. Save a destination or your current location.';empty.style.color='#63717e';list.appendChild(empty);return}
- savedPlaces.forEach((place,index)=>{const row=document.createElement('div');row.className='savedItem';const open=document.createElement('button');open.textContent=place.name;open.onclick=()=>{destination=[place.lon,place.lat];destinationLabel=place.name;navigating=false;routeData=null;navPanel.style.display='block';destinationNameEl.textContent='To: '+place.name;routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location.';nextTurnEl.textContent='';document.getElementById('savedPanel').style.display='none';document.getElementById('searchPanel').style.display='block';map.easeTo({center:destination,zoom:16,pitch:0});if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route')};
+ savedPlaces.forEach((place,index)=>{const row=document.createElement('div');row.className='savedItem';const open=document.createElement('button');open.textContent=place.name;open.onclick=()=>{destination=[place.lon,place.lat];destinationLabel=place.name;navigating=false;routeData=null;guidanceStepIndex=0;lastSpokenStep='';document.body.classList.remove('is-navigating');document.getElementById('stopNav').classList.remove('visible');navPanel.style.display='block';destinationNameEl.textContent='To: '+place.name;routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location.';nextTurnEl.textContent='';document.getElementById('savedPanel').style.display='none';document.getElementById('searchPanel').style.display='block';map.easeTo({center:destination,zoom:16,pitch:0});if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route')};
  const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{savedPlaces.splice(index,1);persistSavedPlaces();renderSavedPlaces()};row.append(open,del);list.appendChild(row)})
 }
 function savePlace(name,coords){
@@ -279,7 +279,7 @@ function chooseSearchFeature(feature){
  const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;if(!coords)return;
  const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
  const detail=[p.district,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
- destination=[coords[0],coords[1]];destinationLabel=name+(detail?' • '+detail:'');navigating=false;routeData=null;postedLimit=null;document.body.classList.remove('is-navigating');document.getElementById('stopNav').classList.remove('visible');
+ destination=[coords[0],coords[1]];destinationLabel=name+(detail?' • '+detail:'');navigating=false;routeData=null;guidanceStepIndex=0;lastSpokenStep='';postedLimit=null;document.body.classList.remove('is-navigating');document.getElementById('stopNav').classList.remove('visible');
  document.getElementById('limitValue').textContent='--';document.getElementById('speedPanel').classList.remove('over');overLimitActive=false;
  if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
  new maplibregl.Marker({color:'#e34b4b'}).setLngLat(destination).setPopup(new maplibregl.Popup().setText(name)).addTo(map);
@@ -390,7 +390,7 @@ async function calculateRoute(isReroute=false){
   try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){}
   map.easeTo({center:[last.longitude,last.latitude],zoom:16.5,pitch:55,bearing:last.heading==null?map.getBearing():last.heading,duration:900});
   startNavBtn.textContent='Navigation active';startNavBtn.disabled=false;updateProgress([last.longitude,last.latitude]);
- }catch(err){pendingStartNavigation=false;routeSummaryEl.textContent='Route failed: '+err.message;startNavBtn.textContent='▶ Try again';startNavBtn.disabled=false}
+ }catch(err){pendingStartNavigation=false;const message='Route failed: '+err.message;if(isReroute&&routeData){statusEl.textContent='JalanLah! • '+message+' • Keeping previous route';document.getElementById('voiceDetail').textContent=message+' — continuing on previous route';}else{routeSummaryEl.textContent=message;statusEl.textContent='JalanLah! • '+message;}startNavBtn.textContent=navigating?'Navigation active':'▶ Try again';startNavBtn.disabled=false}
 }
 function routeTripToData(trip){
  const leg=trip.legs&&trip.legs[0];if(!leg)throw Error('This alternative has no route details.');
@@ -404,7 +404,7 @@ function chooseRoute(index){
  const trip=routeAlternatives[index];if(!trip)return;
  try{
   const mode=routeMode,summary=trip.summary||{},names={motorcycle:'Motorcycle',bicycle:'Bicycle',auto:'Car'};
-  routeData=routeTripToData(trip);selectedRouteIndex=index;
+  routeData=routeTripToData(trip);guidanceStepIndex=0;lastSpokenStep='';selectedRouteIndex=index;
   if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
   map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:routeData.geometry.coordinates}}});
   map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':mode==='bicycle'?'#16a36a':mode==='motorcycle'?'#1677ff':'#8a58d6','line-width':index===0?7:6,'line-opacity':index===0?0.92:0.82}});
@@ -416,12 +416,29 @@ function chooseRoute(index){
 function nearestRouteDistance(ll){if(!routeData)return Infinity;let best=Infinity;for(const c of routeData.geometry.coordinates){const d=distanceMeters(ll,[c[0],c[1]]);if(d<best)best=d}return best}
 function distanceMeters(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function isOffRoute(ll){return nearestRouteDistance(ll)>80}
-function updateProgress(ll){const steps=routeData.legs&&routeData.legs[0]&&routeData.legs[0].steps||[];let bestStep=null,best=Infinity;for(const s of steps){const loc=s.maneuver&&s.maneuver.location;if(!loc)continue;const d=distanceMeters(ll,loc);if(d<best){best=d;bestStep=s}}if(bestStep){
- const spoken=instruction(bestStep);nextTurnEl.textContent=(best<35?'Next: ':'Upcoming: ')+spoken+' • '+formatDistance(best);
- document.getElementById('voiceHeadline').textContent=spoken;
- document.getElementById('voiceDetail').textContent='In '+formatDistance(best)+' • Live route guidance';
- if(spoken!==lastSpokenStep&&(best<450||!lastSpokenStep)){lastSpokenStep=spoken;speak(spoken)}
- }if(follow)map.easeTo({center:ll,zoom:16.5,pitch:55,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})}
+function updateProgress(ll){
+ const steps=routeData.legs&&routeData.legs[0]&&routeData.legs[0].steps||[];
+ if(steps.length){
+  guidanceStepIndex=Math.max(0,Math.min(guidanceStepIndex,steps.length-1));
+  let bestIndex=guidanceStepIndex,best=Infinity;
+  const end=Math.min(steps.length,guidanceStepIndex+4);
+  for(let i=guidanceStepIndex;i<end;i++){
+   const loc=steps[i].maneuver&&steps[i].maneuver.location;if(!loc)continue;
+   const d=distanceMeters(ll,loc);if(d<best){best=d;bestIndex=i}
+  }
+  if(bestIndex>guidanceStepIndex&&best<650)guidanceStepIndex=bestIndex;
+  const step=steps[guidanceStepIndex],loc=step&&step.maneuver&&step.maneuver.location;
+  const distance=loc?distanceMeters(ll,loc):best;
+  if(step){
+   const spoken=instruction(step);nextTurnEl.textContent=(distance<35?'Next: ':'Upcoming: ')+spoken+' • '+formatDistance(distance);
+   document.getElementById('voiceHeadline').textContent=spoken;
+   document.getElementById('voiceDetail').textContent='In '+formatDistance(distance)+' • Live route guidance';
+   if(spoken!==lastSpokenStep&&(distance<450||!lastSpokenStep)){lastSpokenStep=spoken;speak(spoken)}
+   if(distance<30&&guidanceStepIndex<steps.length-1){guidanceStepIndex++;lastSpokenStep=''}
+  }
+ }
+ if(follow)map.easeTo({center:ll,zoom:16.5,pitch:55,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})
+}
 function clearPoiMarkers(){poiMarkers.forEach(m=>m.remove());poiMarkers=[]}
 async function loadMapPOIs(kind){
  if(!last){routeSummaryEl.textContent='Allow GPS first to find nearby '+kind+'.';return}
