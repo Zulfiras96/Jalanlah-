@@ -22,16 +22,28 @@ button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:
 #speedPanel.over{background:#9d2525}
 #navPanel{display:none;position:fixed;z-index:5;bottom:86px;left:12px;right:12px;background:white;color:#14202a;border-radius:15px;padding:12px;box-shadow:0 3px 16px #0004}
 #destinationName{font-weight:bold;font-size:14px;margin-bottom:5px}#routeSummary{font-size:13px;color:#44515c;margin:4px 0 9px}#nextTurn{font-size:14px;font-weight:bold;margin:5px 0 10px}
-#navButtons{display:flex;gap:8px}#startNav{flex:1}#stopNav{background:#e7edf1;color:#26333d}
+#navButtons{display:flex;gap:8px;flex-wrap:wrap}
+#savePlace,#voiceToggle,#savedToggle{background:#e7edf1;color:#24313b}
+#voiceOverlay{display:none;position:fixed;z-index:7;top:62px;left:12px;right:12px;background:#102b45;color:white;padding:14px 16px;border-radius:15px;box-shadow:0 3px 15px #0005}
+#voiceOverlay strong{display:block;font-size:17px;margin-bottom:4px}
+#voiceOverlay small{color:#d2e3f4}
+#savedPanel{display:none;position:fixed;z-index:9;left:12px;right:12px;bottom:82px;max-height:55vh;overflow:auto;background:white;color:#18232d;padding:12px;border-radius:15px;box-shadow:0 3px 16px #0005}
+.savedItem{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #e8edf0}
+.savedItem button:first-child{flex:1;text-align:left;background:white;color:#1c2b38;font-weight:600}
+.savedItem button:last-child{background:#f4e5e5;color:#8b2525}
+#savedPanel h3{margin:2px 0 8px;font-size:16px}
+#saveCurrent{width:100%;margin-bottom:8px;background:#e7edf1;color:#24313b}#startNav{flex:1}#stopNav{background:#e7edf1;color:#26333d}
 #actions{position:fixed;z-index:5;bottom:18px;left:14px;right:14px;display:flex;gap:10px}
 #locate{flex:1;padding:14px}#follow{width:58px;font-size:22px}
 .maplibregl-ctrl-bottom-right{bottom:80px}
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <div id="speedPanel"><div id="speedValue">--</div><div id="speedUnit">KM/H</div><div id="limitValue">--</div><div id="limitCaption">SPEED LIMIT</div></div>
+<div id="voiceOverlay"><strong id="voiceHeadline">Preparing your route…</strong><small id="voiceDetail">Voice guidance is ready</small></div>
+<div id="savedPanel"><h3>Saved places</h3><button id="saveCurrent">＋ Save my current location</button><div id="savedList"></div></div>
 <div id="searchPanel"><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="results"></div></div>
-<div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="stopNav">Stop</button></div></div>
-<div id="actions"><button id="locate">📍 Find my location</button><button id="follow" aria-label="Follow location">⌖</button></div>
+<div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button><button id="voiceToggle">🔊 Voice on</button><button id="stopNav">Stop</button></div></div>
+<div id="actions"><button id="locate">📍 Find my location</button><button id="savedToggle">★ Saved</button><button id="follow" aria-label="Follow location">⌖</button></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
@@ -50,6 +62,25 @@ map.on('load',()=>{
 map.on('error',e=>{if(e&&e.error)console.log(e.error)});
 let gpsMarker=null,last=null,watchId=null,destination=null,destinationLabel='',routeData=null,navigating=false,lastReroute=0,follow=true;
 let lastFix=null,currentSpeed=0,postedLimit=null,lastLimitLookup=0,overLimitActive=false,audioCtx=null;
+let voiceEnabled=true,lastSpokenStep='',savedPlaces=loadSavedPlaces();
+function loadSavedPlaces(){try{return JSON.parse(localStorage.getItem('jalanlah_saved_places')||'[]')}catch(e){return []}}
+function persistSavedPlaces(){try{localStorage.setItem('jalanlah_saved_places',JSON.stringify(savedPlaces))}catch(e){statusEl.textContent='Unable to save: browser storage is unavailable.'}}
+function renderSavedPlaces(){
+ const list=document.getElementById('savedList');list.innerHTML='';
+ if(!savedPlaces.length){const empty=document.createElement('p');empty.textContent='No saved places yet. Save a destination or your current location.';empty.style.color='#63717e';list.appendChild(empty);return}
+ savedPlaces.forEach((place,index)=>{const row=document.createElement('div');row.className='savedItem';const open=document.createElement('button');open.textContent=place.name;open.onclick=()=>{destination=[place.lon,place.lat];destinationLabel=place.name;navigating=false;routeData=null;navPanel.style.display='block';destinationNameEl.textContent='To: '+place.name;routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location.';nextTurnEl.textContent='';document.getElementById('savedPanel').style.display='none';document.getElementById('searchPanel').style.display='block';map.easeTo({center:destination,zoom:16,pitch:0});if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route')};
+ const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{savedPlaces.splice(index,1);persistSavedPlaces();renderSavedPlaces()};row.append(open,del);list.appendChild(row)})
+}
+function savePlace(name,coords){
+ if(!coords)return;const existing=savedPlaces.findIndex(p=>Math.abs(p.lat-coords[1])<0.0001&&Math.abs(p.lon-coords[0])<0.0001);
+ const item={name:name||'Saved location',lat:coords[1],lon:coords[0]};
+ if(existing>=0)savedPlaces[existing]=item;else savedPlaces.unshift(item);
+ savedPlaces=savedPlaces.slice(0,50);persistSavedPlaces();renderSavedPlaces();statusEl.textContent='JalanLah! • Saved on this phone: '+item.name;
+}
+function speak(text){
+ if(!voiceEnabled||!('speechSynthesis'in window)||!text)return;
+ try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-SG';utterance.rate=0.95;utterance.pitch=1;window.speechSynthesis.speak(utterance)}catch(e){}
+}
 function setGpsMarker(ll){
  if(!gpsMarker){const el=document.createElement('div');el.style.cssText='width:18px;height:18px;border:3px solid white;border-radius:50%;background:#1677ff;box-shadow:0 1px 8px #333';gpsMarker=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
  else gpsMarker.setLngLat(ll);
@@ -100,7 +131,7 @@ searchForm.addEventListener('submit',async e=>{
  const b=document.createElement('button');b.type='button';b.className='result';b.textContent=name;const small=document.createElement('small');small.textContent=detail;b.appendChild(small);
  b.onclick=()=>{destination=[coords[0],coords[1]];destinationLabel=name+(detail?' • '+detail:'');navigating=false;routeData=null;postedLimit=null;document.getElementById('limitValue').textContent='--';document.getElementById('speedPanel').classList.remove('over');overLimitActive=false;if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
  new maplibregl.Marker({color:'#e34b4b'}).setLngLat(destination).setPopup(new maplibregl.Popup().setText(name)).addTo(map);
- map.easeTo({center:destination,zoom:16,pitch:0});follow=false;destinationNameEl.textContent='To: '+name;routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location. Allow location access.';nextTurnEl.textContent='';startNavBtn.textContent='▶ Start navigation';navPanel.style.display='block';resultsEl.style.display='none';statusEl.textContent='JalanLah! • Destination selected: '+name};
+ map.easeTo({center:destination,zoom:16,pitch:0});follow=false;destinationNameEl.textContent='To: '+name;routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location. Allow location access.';nextTurnEl.textContent='';startNavBtn.textContent='▶ Start navigation';navPanel.style.display='block';resultsEl.style.display='none';document.getElementById('voiceOverlay').style.display='none';document.getElementById('searchPanel').style.display='block';statusEl.textContent='JalanLah! • Destination selected: '+name};
  resultsEl.appendChild(b)});
  }catch(err){resultsEl.innerHTML='<div class="result">Search failed. Check your internet connection.</div>';statusEl.textContent='JalanLah! • Search error'}
 });
@@ -116,16 +147,35 @@ async function calculateRoute(isReroute=false){
  if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
  map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:geo}});
  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1677ff','line-width':7,'line-opacity':0.9}});
- navigating=true;follow=true;try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){};map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:60,bearing:last.heading==null?map.getBearing():last.heading,duration:1200});
+ navigating=true;follow=true;lastSpokenStep='';document.getElementById('voiceOverlay').style.display='block';document.getElementById('searchPanel').style.display='none';try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){};map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:60,bearing:last.heading==null?map.getBearing():last.heading,duration:1200});
  const km=(routeData.distance/1000).toFixed(1),mins=Math.max(1,Math.round(routeData.duration/60));routeSummaryEl.textContent='Driving • '+km+' km • about '+mins+' min';startNavBtn.textContent='Navigation active';startNavBtn.disabled=false;statusEl.textContent='JalanLah! • 3D navigation started';updateProgress([last.longitude,last.latitude]);
  }catch(err){statusEl.textContent='JalanLah! • '+err.message;startNavBtn.textContent='▶ Try again';startNavBtn.disabled=false}
 }
 function nearestRouteDistance(ll){if(!routeData)return Infinity;let best=Infinity;for(const c of routeData.geometry.coordinates){const d=distanceMeters(ll,[c[0],c[1]]);if(d<best)best=d}return best}
 function distanceMeters(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 function isOffRoute(ll){return nearestRouteDistance(ll)>80}
-function updateProgress(ll){const steps=routeData.legs&&routeData.legs[0]&&routeData.legs[0].steps||[];let bestStep=null,best=Infinity;for(const s of steps){const loc=s.maneuver&&s.maneuver.location;if(!loc)continue;const d=distanceMeters(ll,loc);if(d<best){best=d;bestStep=s}}if(bestStep)nextTurnEl.textContent=(best<35?'Next: ':'Upcoming: ')+instruction(bestStep)+' • '+formatDistance(best);if(follow)map.easeTo({center:ll,zoom:17,pitch:60,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})}
+function updateProgress(ll){const steps=routeData.legs&&routeData.legs[0]&&routeData.legs[0].steps||[];let bestStep=null,best=Infinity;for(const s of steps){const loc=s.maneuver&&s.maneuver.location;if(!loc)continue;const d=distanceMeters(ll,loc);if(d<best){best=d;bestStep=s}}if(bestStep){
+ const spoken=instruction(bestStep);nextTurnEl.textContent=(best<35?'Next: ':'Upcoming: ')+spoken+' • '+formatDistance(best);
+ document.getElementById('voiceHeadline').textContent=spoken;
+ document.getElementById('voiceDetail').textContent='In '+formatDistance(best)+' • Live route guidance';
+ if(spoken!==lastSpokenStep&&(best<450||!lastSpokenStep)){lastSpokenStep=spoken;speak(spoken)}
+ }if(follow)map.easeTo({center:ll,zoom:17,pitch:60,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})}
 startNavBtn.addEventListener('click',()=>calculateRoute(false));
-document.getElementById('stopNav').onclick=()=>{navigating=false;routeData=null;if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');map.easeTo({pitch:0,duration:800});navPanel.style.display=destination?'block':'none';nextTurnEl.textContent='Navigation stopped';startNavBtn.textContent='▶ Start navigation';statusEl.textContent='JalanLah! • Navigation stopped'};
+document.getElementById('savePlace').addEventListener('click',()=>{if(destination)savePlace(destinationLabel||'Saved destination',destination);else statusEl.textContent='Select a destination first.'});
+document.getElementById('voiceToggle').addEventListener('click',()=>{
+ voiceEnabled=!voiceEnabled;document.getElementById('voiceToggle').textContent=voiceEnabled?'🔊 Voice on':'🔇 Voice off';
+ if(!voiceEnabled&&'speechSynthesis'in window)window.speechSynthesis.cancel();
+ else if(voiceEnabled&&navigating)speak(document.getElementById('voiceHeadline').textContent)
+});
+document.getElementById('savedToggle').addEventListener('click',()=>{
+ const panel=document.getElementById('savedPanel');panel.style.display=panel.style.display==='block'?'none':'block';renderSavedPlaces()
+});
+document.getElementById('saveCurrent').addEventListener('click',()=>{
+ if(!last){statusEl.textContent='Waiting for GPS before saving your location.';startGPS();return}
+ const label='My location • '+new Date().toLocaleString();savePlace(label,[last.longitude,last.latitude]);renderSavedPlaces()
+});
+renderSavedPlaces();
+document.getElementById('stopNav').onclick=()=>{navigating=false;routeData=null;document.getElementById('voiceOverlay').style.display='none';document.getElementById('searchPanel').style.display='block';if('speechSynthesis'in window)window.speechSynthesis.cancel();if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');map.easeTo({pitch:0,duration:800});navPanel.style.display=destination?'block':'none';nextTurnEl.textContent='Navigation stopped';startNavBtn.textContent='▶ Start navigation';statusEl.textContent='JalanLah! • Navigation stopped'};
 map.on('dragstart',()=>{follow=false});
 document.getElementById('locate').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:navigating?60:0});else startGPS()};
 document.getElementById('follow').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:navigating?60:0});else startGPS()};
