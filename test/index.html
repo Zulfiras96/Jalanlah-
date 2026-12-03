@@ -221,7 +221,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div id="searchPanel"><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="routeOptions"><select id="travelMode" aria-label="Travel mode"><option value="motorcycle">🏍 Motorcycle</option><option value="bicycle">🚲 Bicycle</option><option value="auto">🚗 Car</option></select><select id="tollPreference" aria-label="Toll preference"><option value="include">Tolls: Include</option><option value="avoid">Tolls: Prefer avoid</option></select></div><div id="results"></div></div>
 <div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div>
 <div id="routeChoices" aria-label="Alternative routes"></div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button></div></div>
-<div id="actions"><button id="locate">📍 Find my location</button><button id="savedToggle">★ Saved</button><button id="follow" aria-label="Follow location">⌖</button></div>
+<div id="actions"><button id="savedToggle">★ Saved</button><button id="follow" aria-label="Follow location">⌖</button></div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
