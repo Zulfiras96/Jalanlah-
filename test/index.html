@@ -57,12 +57,10 @@ body.dark-mode .savedItem button:first-child{background:#17232d;color:#eef3f7}
 body.dark-mode #map .maplibregl-canvas{filter:brightness(.72) contrast(1.08)}
 body.speed-hide #actions,body.speed-hide #savedPanel,body.speed-hide .maplibregl-ctrl-bottom-right{display:none !important}
 
-#wakeToggle{position:fixed;z-index:10;top:64px;right:12px;width:46px;height:46px;border-radius:14px;background:#101820;color:#fff;font-size:20px;box-shadow:0 2px 10px #0004}
-#wakeToggle.active{background:#45d483;color:#102018}
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
-<button id="wakeToggle" aria-label="Keep screen awake" title="Keep screen awake">☀️</button>
+
 <div id="speedPanel"><div id="speedValue">--</div><div id="speedUnit">KM/H</div><div id="limitValue">--</div><div id="limitCaption">SPEED LIMIT</div></div>
 <div id="voiceOverlay"><strong id="voiceHeadline">Preparing your route…</strong><small id="voiceDetail">Voice guidance is ready</small></div>
 <div id="savedPanel"><h3>Saved places</h3><button id="saveCurrent">＋ Save my current location</button><div id="savedList"></div></div>
@@ -118,41 +116,27 @@ let darkMode=false;try{darkMode=localStorage.getItem('jalanlah_dark_mode')==='1'
 applyTheme(darkMode);
 themeButton.addEventListener('click',()=>applyTheme(!document.body.classList.contains('dark-mode')));
 
-let screenWakeLock=null,keepAwakeEnabled=false;
-const wakeButton=document.getElementById('wakeToggle');
-function paintWakeButton(active){
- wakeButton.classList.toggle('active',active);
- wakeButton.textContent=active?'🔓':'🔒';
- wakeButton.title=active?'Screen awake enabled':'Tap to keep screen awake';
-}
+let screenWakeLock=null,wakeLockRequestPending=false;
 async function keepScreenAwake(){
- if(!keepAwakeEnabled||!('wakeLock' in navigator)||document.visibilityState!=='visible')return false;
+ if(!('wakeLock'in navigator)||document.visibilityState!=='visible'||screenWakeLock||wakeLockRequestPending)return;
+ wakeLockRequestPending=true;
  try{
-  if(screenWakeLock&&!screenWakeLock.released)return true;
   screenWakeLock=await navigator.wakeLock.request('screen');
-  screenWakeLock.addEventListener('release',()=>{screenWakeLock=null;paintWakeButton(false)});
-  paintWakeButton(true);return true;
+  screenWakeLock.addEventListener('release',()=>{
+   screenWakeLock=null;
+   if(document.visibilityState==='visible')setTimeout(()=>keepScreenAwake(),500);
+  });
  }catch(e){
-  screenWakeLock=null;paintWakeButton(false);console.log('Screen wake lock unavailable',e);return false;
- }
+  screenWakeLock=null;
+  console.log('Automatic screen-awake unavailable; will retry when the page becomes active',e);
+ }finally{wakeLockRequestPending=false}
 }
-async function enableScreenAwake(){
- keepAwakeEnabled=true;
- const ok=await keepScreenAwake();
- if(!ok){keepAwakeEnabled=false;paintWakeButton(false);return false}
- return true;
-}
-wakeButton.addEventListener('click',async()=>{
- if(keepAwakeEnabled){
-  keepAwakeEnabled=false;
-  if(screenWakeLock){try{await screenWakeLock.release()}catch(e){}screenWakeLock=null}
-  paintWakeButton(false);
- }else{
-  const ok=await enableScreenAwake();
-  if(!ok)alert('Screen-awake is not supported or was blocked by this browser. Try opening JalanLah! directly in Chrome, not an in-app browser.');
- }
-});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepScreenAwake()});
+window.addEventListener('pageshow',keepScreenAwake);
+window.addEventListener('focus',keepScreenAwake);
+document.addEventListener('DOMContentLoaded',keepScreenAwake);
+document.addEventListener('pointerdown',keepScreenAwake,{passive:true});
+keepScreenAwake();
 function speak(text){
  if(!voiceEnabled||!('speechSynthesis'in window)||!text)return;
  try{window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-SG';utterance.rate=0.95;utterance.pitch=1;window.speechSynthesis.speak(utterance)}catch(e){}
@@ -421,7 +405,7 @@ document.getElementById('borderLayer').addEventListener('click',()=>loadMapPOIs(
 document.getElementById('travelMode').addEventListener('change',e=>{routeMode=e.target.value;const toll=document.getElementById('tollPreference');toll.disabled=routeMode==='bicycle';toll.title=routeMode==='bicycle'?'Toll avoidance applies only to motorised routes':'Choose whether to prefer avoiding toll roads';if(destination)routeSummaryEl.textContent=routeMode==='bicycle'?'Bicycle routes do not use motor-vehicle toll avoidance. Tap Start navigation to recalculate.':'Travel mode changed. Tap Start navigation to recalculate.'});
 document.getElementById('tollPreference').addEventListener('change',()=>{if(destination)routeSummaryEl.textContent='Toll preference changed. Tap Start navigation to recalculate.'});
 
-startNavBtn.addEventListener('click',()=>{enableScreenAwake();calculateRoute(false)});
+startNavBtn.addEventListener('click',()=>{keepScreenAwake();calculateRoute(false)});
 document.getElementById('savePlace').addEventListener('click',()=>{if(destination)savePlace(destinationLabel||'Saved destination',destination);else statusEl.textContent='Select a destination first.'});
 document.getElementById('voiceToggle').addEventListener('click',()=>{
  voiceEnabled=!voiceEnabled;document.getElementById('voiceToggle').textContent=voiceEnabled?'🔊 Voice on':'🔇 Voice off';
