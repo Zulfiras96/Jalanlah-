@@ -8,7 +8,6 @@
 *{box-sizing:border-box}html,body,#map{height:100%;width:100%;margin:0;font-family:Arial,sans-serif}
 #status{display:none !important;position:fixed;z-index:5;top:12px;left:12px;right:12px;background:#101820;color:white;padding:12px 14px;border-radius:14px;font-size:13px;box-shadow:0 2px 12px #0004}
 #searchPanel{position:fixed;z-index:6;top:132px;left:12px;right:12px;max-height:calc(100dvh - 150px);overflow-y:auto;overscroll-behavior:contain}
-#countryRow{display:flex;align-items:center;gap:7px;margin-bottom:6px;background:white;padding:6px 9px;border-radius:11px;box-shadow:0 2px 12px #0002;color:#24313b;font-size:12px}#countrySelect{flex:1;min-width:0;border:0;background:transparent;color:#17212b;font-size:13px;padding:5px;outline:0}
 #searchForm{display:flex;gap:7px;background:white;padding:7px;border-radius:13px;box-shadow:0 2px 12px #0003}
 #routeOptions{display:flex;gap:6px;margin-top:6px}
 #routeOptions select{flex:1;min-width:0;padding:9px 7px;border-radius:10px;border:0;background:white;color:#17212b;font-size:12px;box-shadow:0 2px 10px #0002}
@@ -48,7 +47,7 @@ button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:
 #themeToggle{position:fixed;z-index:10;top:12px;right:12px;width:46px;height:46px;border-radius:14px;background:#101820;color:#fff;font-size:20px;box-shadow:0 2px 10px #0004}
 #voiceToggle{position:fixed;z-index:10;top:12px;right:64px;width:46px;height:46px;padding:0;border-radius:14px;background:#101820;color:#fff;font-size:19px;box-shadow:0 2px 10px #0004}#stopNav{display:none;position:fixed;z-index:10;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;min-width:156px;padding:12px 22px;border-radius:999px;background:#101820;color:#fff;border:1px solid #ffffff55;box-shadow:0 3px 14px #0006;font-size:14px}#stopNav.visible{display:block}body.dark-mode #voiceToggle{background:#344552;color:#fff}
 body.dark-mode{background:#101820;color:#eef3f7}
-body.dark-mode #searchForm,body.dark-mode #results,body.dark-mode #navPanel,body.dark-mode #savedPanel,body.dark-mode #countryRow{background:#17232d;color:#eef3f7}body.dark-mode #countrySelect{background:#17232d;color:#eef3f7}
+body.dark-mode #searchForm,body.dark-mode #results,body.dark-mode #navPanel,body.dark-mode #savedPanel{background:#17232d;color:#eef3f7}
 body.dark-mode #searchInput{background:#17232d;color:#eef3f7}
 body.dark-mode .result{background:#17232d;color:#eef3f7;border-color:#344552}
 body.dark-mode .result small,body.dark-mode #routeSummary{color:#b4c2ce}
@@ -97,7 +96,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #themeToggle,#voiceToggle{display:grid;place-items:center;padding:0;line-height:1}
 #speedPanel{min-height:106px}
 #searchPanel{border-radius:14px}
-#countryRow,#searchForm,#routeOptions select,#mapLayers button{min-height:42px}
+#searchForm,#routeOptions select{min-height:44px}
 #searchForm button{flex:0 0 auto;min-width:72px}
 #routeOptions select{overflow:hidden;text-overflow:ellipsis}
 #mapLayers button{border-radius:10px}
@@ -161,7 +160,7 @@ body.dark-mode #routeOptions select,body.dark-mode #mapLayers button{border-colo
 <div id="speedPanel"><div id="speedValue">--</div><div id="speedUnit">KM/H</div><div id="limitValue">--</div><div id="limitCaption">SPEED LIMIT</div></div>
 <div id="voiceOverlay"><strong id="voiceHeadline">Preparing your route…</strong><small id="voiceDetail">Voice guidance is ready</small></div>
 <div id="savedPanel"><h3>Saved places</h3><button id="saveCurrent">＋ Save my current location</button><div id="savedList"></div></div>
-<div id="searchPanel"><div id="countryRow"><span>🌍 Search country</span><select id="countrySelect" aria-label="Destination country"><option value="">Any country</option><option value="Singapore">Singapore</option><option value="Malaysia">Malaysia</option><option value="Indonesia">Indonesia</option><option value="Thailand">Thailand</option><option value="Brunei">Brunei</option><option value="Vietnam">Vietnam</option><option value="Cambodia">Cambodia</option><option value="Philippines">Philippines</option><option value="Japan">Japan</option><option value="South Korea">South Korea</option><option value="Australia">Australia</option><option value="United Kingdom">United Kingdom</option><option value="United States">United States</option></select></div><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="routeOptions"><select id="travelMode" aria-label="Travel mode"><option value="motorcycle">🏍 Motorcycle</option><option value="bicycle">🚲 Bicycle</option><option value="auto">🚗 Car</option></select><select id="tollPreference" aria-label="Toll preference"><option value="include">Tolls: Include</option><option value="avoid">Tolls: Prefer avoid</option></select></div><div id="mapLayers"><button id="tollLayer">🛣 Toll locations</button><button id="borderLayer">🛂 Border locations</button></div><div id="results"></div></div>
+<div id="searchPanel"><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="routeOptions"><select id="travelMode" aria-label="Travel mode"><option value="motorcycle">🏍 Motorcycle</option><option value="bicycle">🚲 Bicycle</option><option value="auto">🚗 Car</option></select><select id="tollPreference" aria-label="Toll preference"><option value="include">Tolls: Include</option><option value="avoid">Tolls: Prefer avoid</option></select></div><div id="results"></div></div>
 <div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div>
 <div id="routeChoices" aria-label="Alternative routes"></div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button></div></div>
 <div id="actions"><button id="locate">📍 Find my location</button><button id="savedToggle">★ Saved</button><button id="follow" aria-label="Follow location">⌖</button></div>
@@ -182,7 +181,7 @@ map.on('load',()=>{
 });
 let mapLoaded=false;map.on('load',()=>{mapLoaded=true});map.on('error',e=>{if(e&&e.error){console.log(e.error);if(!mapLoaded)statusEl.textContent='JalanLah! • Map download failed. Check connection and reload.'}});setTimeout(()=>{if(!mapLoaded)statusEl.textContent='JalanLah! • Map is taking too long. Check connection or reload.'},15000);
 let gpsMarker=null,last=null,watchId=null,destination=null,destinationLabel='',routeData=null,navigating=false,lastReroute=0,follow=true,pendingStartNavigation=false;
-let routeMode='motorcycle',showTolls=false,showBorders=false,poiMarkers=[];
+let routeMode='motorcycle',poiMarkers=[],lastPoiLookup=null,lastPoiLookupAt=0,poiLookupPending=false;
 let routeAlternatives=[],selectedRouteIndex=0,routeAvoidPreference=false;
 let lastFix=null,currentSpeed=0,postedLimit=null,lastLimitLookup=0,overLimitActive=false,audioCtx=null;
 let voiceEnabled=true,lastSpokenStep='',guidanceStepIndex=0,savedPlaces=loadSavedPlaces();
@@ -270,6 +269,7 @@ function updateSpeedometer(coords){
 function onPosition(p){
  last=p.coords;const ll=[last.longitude,last.latitude];setGpsMarker(ll);updateSpeedometer(last);
  if(Number(last.accuracy)<=50&&Date.now()-lastLimitLookup>30000)lookupSpeedLimit(last.latitude,last.longitude);
+ if(Number(last.accuracy)<=80)autoLoadNearbyPOIs(last.latitude,last.longitude);
  if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow)map.easeTo({center:ll,zoom:15.5,duration:350})}
  if(pendingStartNavigation&&destination){pendingStartNavigation=false;calculateRoute(false)}
  if(navigating&&routeData){updateProgress(ll);if(isOffRoute(ll)&&Date.now()-lastReroute>15000)calculateRoute(true)}
@@ -331,10 +331,8 @@ function startGPS(){
 }
 
 let suggestionTimer=null,suggestionRequest=0;
-const countrySelect=document.getElementById('countrySelect');
-const countryBias={Singapore:[103.8198,1.3521],Malaysia:[102.0,4.2],Indonesia:[117.0,-2.5],Thailand:[100.7,15.8],Brunei:[114.7,4.5],Vietnam:[106.0,16.0],Cambodia:[104.9,12.6],Philippines:[122.0,12.9],Japan:[138.0,36.2],'South Korea':[127.8,36.4],Australia:[134.0,-25.0],'United Kingdom':[-2.5,54.0],'United States':[-98.5,39.8]};
-function searchText(q){const country=countrySelect.value;return country&&!q.toLowerCase().includes(country.toLowerCase())?q+' '+country:q}
-function searchBias(){const country=countrySelect.value;return countryBias[country]||(last?[last.longitude,last.latitude]:null)}
+function searchText(q){return q}
+function searchBias(){return last?[last.longitude,last.latitude]:null}
 function featureDistance(feature){
  const xy=feature&&feature.geometry&&feature.geometry.coordinates;
  if(!last||!xy)return Infinity;
@@ -505,19 +503,35 @@ function updateProgress(ll){
  if(follow)map.easeTo({center:ll,zoom:16.5,pitch:55,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})
 }
 function clearPoiMarkers(){poiMarkers.forEach(m=>m.remove());poiMarkers=[]}
-async function loadMapPOIs(kind){
- if(!last){routeSummaryEl.textContent='Allow GPS first to find nearby '+kind+'.';return}
- const button=document.getElementById(kind==='toll'?'tollLayer':'borderLayer'),enabled=kind==='toll'?showTolls:showBorders;
- if(enabled){if(kind==='toll')showTolls=false;else showBorders=false;button.classList.remove('active');clearPoiMarkers();if(showTolls)loadMapPOIs('toll');if(showBorders)loadMapPOIs('border');return}
- if(kind==='toll')showTolls=true;else showBorders=true;button.classList.add('active');
- const q=kind==='toll'?'[out:json];(node(around:20000,LAT,LON)[barrier=toll_booth];node(around:20000,LAT,LON)[highway=toll_gantry];);out center tags;':'[out:json];(node(around:30000,LAT,LON)[barrier=border_control];node(around:30000,LAT,LON)[amenity=customs];node(around:30000,LAT,LON)[border_control];node(around:30000,LAT,LON)[government=border_control];);out center tags;';
- try{const url='https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q.replaceAll('LAT',String(last.latitude)).replaceAll('LON',String(last.longitude))),r=await fetch(url);if(!r.ok)throw Error('Map data service busy');const data=await r.json(),items=data.elements||[];
-  items.forEach(el=>{const lat=el.lat??el.center?.lat,lon=el.lon??el.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return;const tags=el.tags||{},name=tags.name||(kind==='toll'?'Toll point':'Border control'),div=document.createElement('div');div.textContent=kind==='toll'?'TOLL':'BORDER';div.style.cssText='background:'+(kind==='toll'?'#d97706':'#2563eb')+';color:white;border:2px solid white;border-radius:9px;padding:5px 7px;font:bold 10px Arial;box-shadow:0 1px 6px #3338';poiMarkers.push(new maplibregl.Marker({element:div}).setLngLat([lon,lat]).setPopup(new maplibregl.Popup().setText(name)).addTo(map))});
-  routeSummaryEl.textContent=items.length?items.length+' mapped '+(kind==='toll'?'toll locations':'border-control locations')+' found nearby. Data may be incomplete.':'No mapped '+(kind==='toll'?'toll':'border-control')+' locations found in range.';
- }catch(e){routeSummaryEl.textContent='Unable to load '+kind+' locations right now.'}
+async function autoLoadNearbyPOIs(lat,lon){
+ const now=Date.now(),point=[lon,lat];
+ if(poiLookupPending)return;
+ if(lastPoiLookup&&distanceMeters(lastPoiLookup,point)<5000&&now-lastPoiLookupAt<180000)return;
+ poiLookupPending=true;lastPoiLookupAt=now;
+ const q='[out:json][timeout:25];('+
+ 'node(around:20000,'+lat+','+lon+')[barrier=toll_booth];way(around:20000,'+lat+','+lon+')[barrier=toll_booth];'+
+ 'node(around:20000,'+lat+','+lon+')[highway=toll_gantry];way(around:20000,'+lat+','+lon+')[highway=toll_gantry];'+
+ 'node(around:30000,'+lat+','+lon+')[barrier=border_control];way(around:30000,'+lat+','+lon+')[barrier=border_control];'+
+ 'node(around:30000,'+lat+','+lon+')[amenity=customs];way(around:30000,'+lat+','+lon+')[amenity=customs];'+
+ 'node(around:30000,'+lat+','+lon+')[border_control];way(around:30000,'+lat+','+lon+')[border_control];'+
+ 'node(around:30000,'+lat+','+lon+')[government=border_control];way(around:30000,'+lat+','+lon+')[government=border_control];);out center tags;';
+ try{
+  const r=await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+  if(!r.ok)throw Error('Map data service busy');
+  const data=await r.json(),items=data.elements||[];clearPoiMarkers();
+  items.forEach(el=>{
+   const p=el.tags||{},toll=p.barrier==='toll_booth'||p.highway==='toll_gantry',border=p.barrier==='border_control'||p.amenity==='customs'||p.border_control!==undefined||p.government==='border_control';
+   if(!toll&&!border)return;const pos=el.center||el;
+   if(!Number.isFinite(pos.lat)||!Number.isFinite(pos.lon))return;
+   const div=document.createElement('div');div.textContent=toll?'TOLL':'BORDER';
+   div.style.cssText='background:'+(toll?'#d97706':'#2563eb')+';color:white;border:2px solid white;border-radius:9px;padding:5px 7px;font:bold 10px Arial;box-shadow:0 1px 6px #3338';
+   poiMarkers.push(new maplibregl.Marker({element:div}).setLngLat([pos.lon,pos.lat]).setPopup(new maplibregl.Popup().setText(p.name||(toll?'Mapped toll point':'Mapped border control'))).addTo(map));
+  });
+  lastPoiLookup=point;
+  if(items.length)statusEl.textContent='JalanLah! • Nearby toll and border locations updated automatically';
+ }catch(e){statusEl.textContent='JalanLah! • Nearby toll/border data temporarily unavailable'}
+ finally{poiLookupPending=false}
 }
-document.getElementById('tollLayer').addEventListener('click',()=>loadMapPOIs('toll'));
-document.getElementById('borderLayer').addEventListener('click',()=>loadMapPOIs('border'));
 document.getElementById('travelMode').addEventListener('change',e=>{routeMode=e.target.value;const toll=document.getElementById('tollPreference');toll.disabled=routeMode==='bicycle';toll.title=routeMode==='bicycle'?'Toll avoidance applies only to motorised routes':'Choose whether to prefer avoiding toll roads';if(destination)routeSummaryEl.textContent=routeMode==='bicycle'?'Bicycle routes do not use motor-vehicle toll avoidance. Tap Start navigation to recalculate.':'Travel mode changed. Tap Start navigation to recalculate.'});
 document.getElementById('tollPreference').addEventListener('change',()=>{if(destination)routeSummaryEl.textContent='Toll preference changed. Tap Start navigation to recalculate.'});
 
