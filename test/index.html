@@ -211,6 +211,69 @@ function playSpeedChime(){
 }
 function onError(e){const m={1:'Location permission denied. Chrome site settings → Location → Allow.',2:'Location unavailable. Turn on phone Location/GPS.',3:'GPS timed out. Move outdoors and retry.'};statusEl.textContent='JalanLah! • '+(m[e.code]||e.message)}
 function startGPS(){if(!navigator.geolocation){statusEl.textContent='This browser does not support GPS.';return}statusEl.textContent='Requesting precise location…';if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:1500,timeout:20000})}
+
+let suggestionTimer=null,suggestionRequest=0;
+function featureDistance(feature){
+ const xy=feature&&feature.geometry&&feature.geometry.coordinates;
+ if(!last||!xy)return Infinity;
+ return distanceMeters([last.longitude,last.latitude],xy);
+}
+function chooseSearchFeature(feature){
+ const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;if(!coords)return;
+ const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
+ const detail=[p.district,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
+ destination=[coords[0],coords[1]];destinationLabel=name+(detail?' • '+detail:'');navigating=false;routeData=null;postedLimit=null;
+ document.getElementById('limitValue').textContent='--';document.getElementById('speedPanel').classList.remove('over');overLimitActive=false;
+ if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
+ new maplibregl.Marker({color:'#e34b4b'}).setLngLat(destination).setPopup(new maplibregl.Popup().setText(name)).addTo(map);
+ map.easeTo({center:destination,zoom:16,pitch:0});follow=false;destinationNameEl.textContent='To: '+name;
+ routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location. Allow location access.';
+ nextTurnEl.textContent='';startNavBtn.textContent='▶ Start navigation';navPanel.style.display='block';resultsEl.style.display='none';
+ document.getElementById('voiceOverlay').style.display='none';document.getElementById('searchPanel').style.display='block';
+ statusEl.textContent='JalanLah! • Destination selected: '+name;
+}
+function showSuggestionFeatures(features,label){
+ resultsEl.innerHTML='';
+ if(!features.length){resultsEl.innerHTML='<div class="result">No matching places found.</div>';resultsEl.style.display='block';return}
+ features.slice().sort((a,b)=>featureDistance(a)-featureDistance(b)||String(a.properties?.name||'').localeCompare(String(b.properties?.name||''))).slice(0,7).forEach(feature=>{
+  const p=feature.properties||{},xy=feature.geometry&&feature.geometry.coordinates;if(!xy)return;
+  const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
+  const detail=[p.district,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
+  const distance=featureDistance(feature);
+  const b=document.createElement('button');b.type='button';b.className='result';b.textContent=name;
+  const small=document.createElement('small');small.textContent=(detail?detail+' • ':'')+(Number.isFinite(distance)?(distance<1000?Math.round(distance)+' m away':(distance/1000).toFixed(1)+' km away'):label||'');b.appendChild(small);
+  b.onclick=()=>chooseSearchFeature(feature);resultsEl.appendChild(b);
+ });
+ resultsEl.style.display='block';
+}
+async function loadNearbySuggestions(){
+ if(!last){resultsEl.innerHTML='<div class="result">Waiting for GPS to recommend nearby places…</div>';resultsEl.style.display='block';return}
+ const id=++suggestionRequest;resultsEl.innerHTML='<div class="result">Finding places near you…</div>';resultsEl.style.display='block';
+ try{
+  const url='https://photon.komoot.io/reverse?lat='+last.latitude+'&lon='+last.longitude+'&lang=en';
+  const r=await fetch(url);if(!r.ok)throw new Error('Nearby lookup unavailable');const f=await r.json();
+  if(id!==suggestionRequest)return;
+  const feature=f&&f.features&&f.features[0];
+  if(feature)showSuggestionFeatures([feature],'Nearest location');
+  else resultsEl.innerHTML='<div class="result">No nearby place found. Try typing a name.</div>';
+ }catch(e){if(id===suggestionRequest)resultsEl.innerHTML='<div class="result">Nearby suggestions unavailable. Try typing a place.</div>'}
+}
+searchInput.addEventListener('focus',()=>{if(!searchInput.value.trim())loadNearbySuggestions()});
+searchInput.addEventListener('input',()=>{
+ const q=searchInput.value.trim();clearTimeout(suggestionTimer);
+ if(!q){loadNearbySuggestions();return}
+ if(q.length<1)return;
+ suggestionTimer=setTimeout(async()=>{
+  const id=++suggestionRequest;resultsEl.style.display='block';resultsEl.innerHTML='<div class="result">Finding matching places…</div>';
+  try{
+   let url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=12&lang=en';
+   if(last)url+='&lat='+last.latitude+'&lon='+last.longitude;
+   const r=await fetch(url);if(!r.ok)throw new Error('Search unavailable');const data=await r.json();
+   if(id===suggestionRequest)showSuggestionFeatures(data.features||[],'Suggestions');
+  }catch(e){if(id===suggestionRequest)resultsEl.innerHTML='<div class="result">Suggestions unavailable. Press Search to retry.</div>'}
+ },250);
+});
+
 searchForm.addEventListener('submit',async e=>{
  e.preventDefault();const q=searchInput.value.trim();if(!q)return;resultsEl.style.display='block';resultsEl.innerHTML='<div class="result">Searching…</div>';
  try{
