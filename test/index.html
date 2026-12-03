@@ -122,7 +122,7 @@ let screenWakeLock=null,keepAwakeEnabled=false;
 const wakeButton=document.getElementById('wakeToggle');
 function paintWakeButton(active){
  wakeButton.classList.toggle('active',active);
- wakeButton.textContent=active?'☀️':'🌙';
+ wakeButton.textContent=active?'🔓':'🔒';
  wakeButton.title=active?'Screen awake enabled':'Tap to keep screen awake';
 }
 async function keepScreenAwake(){
