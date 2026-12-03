@@ -151,6 +151,64 @@ body.dark-mode #routeOptions select,body.dark-mode #mapLayers button{border-colo
  #speedPanel{transform:scale(.92);transform-origin:top left}
 }
 
+
+/* 1980s arcade / retro-futurist interface skin */
+:root{--retro-bg:#100b2b;--retro-panel:#17113b;--retro-ink:#f7f1ff;--retro-cyan:#35f5ff;--retro-pink:#ff4fd8;--retro-yellow:#ffe66d;--retro-line:#6551a8}
+html,body{font-family:"Courier New",monospace;background:var(--retro-bg);color:var(--retro-ink)}
+body:after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;opacity:.11;background:repeating-linear-gradient(to bottom,transparent 0,transparent 3px,rgba(255,255,255,.16) 4px);mix-blend-mode:soft-light}
+#speedPanel,#searchForm,#routeOptions select,#results,#navPanel,#savedPanel,#voiceOverlay{
+ background:linear-gradient(145deg,#21164e,#100d2c)!important;color:var(--retro-ink)!important;
+ border:1px solid var(--retro-cyan);border-radius:5px!important;
+ box-shadow:0 0 0 1px #ff4fd844,0 0 14px #35f5ff2c,5px 5px 0 #08051a!important;
+}
+#speedPanel{border-color:var(--retro-pink);text-align:center}
+#speedValue{color:var(--retro-cyan);font-family:"Courier New",monospace;text-shadow:0 0 10px #35f5ff;font-size:30px}
+#speedUnit,#limitCaption{color:#b9b1e8}
+#limitValue{color:var(--retro-yellow);border-color:var(--retro-pink);text-shadow:0 0 8px #ffe66d}
+#searchPanel{border-radius:5px}
+#searchForm{padding:7px}
+#searchInput{background:transparent!important;color:#fff!important;font-family:inherit}
+#searchInput::placeholder{color:#aaa0d1}
+button,#routeOptions select{
+ font-family:"Courier New",monospace!important;font-weight:700;letter-spacing:.2px;
+ border:1px solid var(--retro-cyan)!important;border-radius:4px!important;
+ background:#21164e!important;color:var(--retro-cyan)!important;
+ box-shadow:0 0 9px #35f5ff20!important;text-transform:uppercase
+}
+#searchForm button,#startNav,#locate{background:var(--retro-pink)!important;color:#160b2d!important;border-color:#ffb4ef!important}
+#voiceToggle,#themeToggle{background:#21164e!important;color:var(--retro-yellow)!important;border:1px solid var(--retro-pink)!important;border-radius:5px!important}
+#stopNav{background:var(--retro-pink)!important;color:#160b2d!important;border:2px solid #ffd2f5!important;box-shadow:0 0 16px #ff4fd899!important}
+#routeOptions select{color:var(--retro-cyan)!important}
+#results{background:#130e31!important}
+.result,.savedItem button:first-child{background:#17113b!important;color:#f7f1ff!important;border-color:#51427f!important;font-family:inherit}
+.result small{color:#aaa0d1!important}
+#routeChoices button{background:#21164e!important;color:var(--retro-cyan)!important;border-color:#6551a8!important}
+#routeChoices button.active{background:var(--retro-cyan)!important;color:#100b2b!important;border-color:#fff!important;box-shadow:0 0 12px #35f5ff99!important}
+#voiceOverlay{border-color:var(--retro-pink)!important}
+#voiceOverlay strong{color:var(--retro-yellow);font-family:inherit;text-shadow:0 0 8px #ffe66d}
+#voiceOverlay small{color:#c5b9ee}
+#destinationName{color:var(--retro-cyan)}
+#routeSummary,#nextTurn{color:#f7f1ff}
+#savedPanel h3{color:var(--retro-cyan)}
+.savedItem{border-color:#51427f}
+.savedItem button:last-child{background:#4b173e!important;color:#ffd4f3!important}
+.maplibregl-ctrl-group{background:#17113b!important;border:1px solid var(--retro-cyan)!important;border-radius:4px!important}
+.maplibregl-ctrl-group button{background-color:#17113b!important;filter:invert(1) hue-rotate(175deg)}
+.maplibregl-ctrl-attrib{background:#17113be8!important;color:#d8d0ff!important}
+.maplibregl-ctrl-attrib a{color:var(--retro-cyan)!important}
+body.dark-mode{background:var(--retro-bg)!important;color:var(--retro-ink)!important}
+body.dark-mode #searchForm,body.dark-mode #results,body.dark-mode #navPanel,body.dark-mode #savedPanel{background:var(--retro-panel)!important;color:var(--retro-ink)!important}
+body.dark-mode #searchInput{background:transparent!important;color:#fff!important}
+body.dark-mode .result{background:var(--retro-panel)!important;color:#fff!important}
+body.dark-mode #routeOptions select{background:var(--retro-panel)!important;color:var(--retro-cyan)!important}
+body.dark-mode #map .maplibregl-canvas{filter:saturate(1.2) contrast(1.08) brightness(.82)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--retro-yellow)!important;outline-offset:3px}
+@media(max-width:380px){
+ #speedPanel{width:136px}
+ #voiceOverlay{padding:11px 12px}
+ #voiceOverlay strong{font-size:15px}
+}
+
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
