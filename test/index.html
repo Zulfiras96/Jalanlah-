@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101820"><meta name="description" content="JalanLah GPS map test">
-<link rel="manifest" href="./manifest.webmanifest"><title>JalanLah! GPS Test</title>
+<meta name="theme-color" content="#101820"><meta name="description" content="JalanLah GPS navigation test">
+<link rel="manifest" href="./manifest.webmanifest"><title>JalanLah! Navigation Test</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box}html,body,#map{height:100%;margin:0;font-family:Arial,sans-serif}
@@ -11,27 +11,36 @@
 #searchForm{display:flex;gap:7px;background:white;padding:7px;border-radius:13px;box-shadow:0 2px 12px #0003}
 #searchInput{min-width:0;flex:1;border:0;outline:0;padding:9px;font-size:15px;color:#17212b}
 button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:bold;background:#45d483;color:#102018}
-#results{display:none;margin-top:6px;background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px #0003;max-height:45vh;overflow-y:auto}
+#results{display:none;margin-top:6px;background:white;border-radius:12px;overflow:hidden;box-shadow:0 2px 12px #0003;max-height:38vh;overflow-y:auto}
 .result{display:block;width:100%;text-align:left;background:white;color:#17212b;border-radius:0;padding:12px;border-bottom:1px solid #e8edf0;font-weight:normal;line-height:1.35}
 .result small{display:block;color:#64717d;margin-top:3px;font-size:12px}
-#actions{position:fixed;z-index:1000;bottom:22px;left:14px;right:14px;display:flex;gap:10px}
-#locate{flex:1;padding:15px}#follow{width:58px;font-size:22px}
+#navPanel{display:none;position:fixed;z-index:1000;bottom:86px;left:12px;right:12px;background:white;color:#14202a;border-radius:15px;padding:12px;box-shadow:0 3px 16px #0004}
+#destinationName{font-weight:bold;font-size:14px;margin-bottom:5px}
+#routeSummary{font-size:13px;color:#44515c;margin:4px 0 9px}
+#nextTurn{font-size:14px;font-weight:bold;margin:5px 0 10px}
+#navButtons{display:flex;gap:8px}#startNav{flex:1}#stopNav{background:#e7edf1;color:#26333d}
+#actions{position:fixed;z-index:1000;bottom:18px;left:14px;right:14px;display:flex;gap:10px}
+#locate{flex:1;padding:14px}#follow{width:58px;font-size:22px}
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Starting map…</div>
 <div id="searchPanel"><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="results"></div></div>
+<div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="stopNav">Stop</button></div></div>
 <div id="actions"><button id="locate">📍 Find my location</button><button id="follow" aria-label="Follow location">⌖</button></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
+const navPanel=document.getElementById('navPanel'),destinationNameEl=document.getElementById('destinationName'),routeSummaryEl=document.getElementById('routeSummary'),nextTurnEl=document.getElementById('nextTurn'),startNavBtn=document.getElementById('startNav');
 const map=L.map('map',{zoomControl:false}).setView([1.3521,103.8198],12);
 L.control.zoom({position:'bottomright'}).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map).on('tileerror',()=>statusEl.textContent='Map tiles failed. Check your internet connection.');
-let marker=null,accuracyCircle=null,last=null,follow=true,watchId=null,searchMarkers=[];
-function onPosition(p){last=p.coords;const ll=[last.latitude,last.longitude];
+let marker=null,accuracyCircle=null,last=null,follow=true,watchId=null,searchMarkers=[],destination=null,destinationLabel='',routeLine=null,routeData=null,navigating=false,lastReroute=0;
+function onPosition(p){
+last=p.coords;const ll=[last.latitude,last.longitude];
 if(!marker){marker=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#168bfa',fillOpacity:1}).addTo(map);accuracyCircle=L.circle(ll,{radius:last.accuracy,color:'#168bfa',weight:1,fillOpacity:.08}).addTo(map)}
 else{marker.setLatLng(ll);accuracyCircle.setLatLng(ll);accuracyCircle.setRadius(last.accuracy)}
-statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';
-if(follow)map.setView(ll,17);
+if(!navigating)statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';
+if(follow&&!navigating)map.setView(ll,17);
+if(navigating&&routeData){updateProgress(ll);if(isOffRoute(ll)&&Date.now()-lastReroute>15000)calculateRoute(true)}
 }
 function onError(e){const m={1:'Location permission denied. Chrome site settings → Location → Allow.',2:'Location unavailable. Turn on phone Location/GPS.',3:'GPS timed out. Move outdoors and retry.'};statusEl.textContent='JalanLah! • '+(m[e.code]||e.message)}
 function startGPS(){if(!navigator.geolocation){statusEl.textContent='This browser does not support GPS.';return}
@@ -43,29 +52,60 @@ searchForm.addEventListener('submit',async e=>{
 e.preventDefault();const q=searchInput.value.trim();if(!q)return;
 resultsEl.style.display='block';resultsEl.innerHTML='<div class="result">Searching…</div>';
 try{
-const url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=7&lang=en';
-const response=await fetch(url,{headers:{'Accept':'application/json'}});
+const response=await fetch('https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&limit=7&lang=en',{headers:{'Accept':'application/json'}});
 if(!response.ok)throw new Error('Search service returned '+response.status);
-const data=await response.json();const features=data.features||[];
+const data=await response.json(),features=data.features||[];
 if(!features.length){resultsEl.innerHTML='<div class="result">No places found. Try another name.</div>';return}
 resultsEl.innerHTML='';
 features.forEach(feature=>{
-const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;
-if(!coords)return;const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
+const p=feature.properties||{},coords=feature.geometry&&feature.geometry.coordinates;if(!coords)return;
+const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
 const detail=[p.district,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
 const b=document.createElement('button');b.type='button';b.className='result';b.textContent=name;
 const small=document.createElement('small');small.textContent=detail;b.appendChild(small);
 b.addEventListener('click',()=>{
-const lat=coords[1],lon=coords[0];follow=false;map.setView([lat,lon],17);
-searchMarkers.forEach(m=>map.removeLayer(m));searchMarkers=[];
-const m=L.marker([lat,lon]).addTo(map).bindPopup('<b>'+escapeHtml(name)+'</b><br>'+escapeHtml(detail)).openPopup();searchMarkers.push(m);
-resultsEl.style.display='none';statusEl.textContent='JalanLah! • Showing: '+name;
+destination=[coords[1],coords[0]];destinationLabel=name+(detail?' • '+detail:'');navigating=false;routeData=null;
+if(routeLine){map.removeLayer(routeLine);routeLine=null}searchMarkers.forEach(m=>map.removeLayer(m));searchMarkers=[];
+const m=L.marker(destination).addTo(map).bindPopup('<b>'+escapeHtml(name)+'</b><br>'+escapeHtml(detail)).openPopup();searchMarkers.push(m);
+follow=false;map.setView(destination,16);destinationNameEl.textContent='To: '+name;routeSummaryEl.textContent=last?'Starting point: your live GPS location':'Waiting for GPS location. Keep this page open and allow location access.';
+nextTurnEl.textContent='';startNavBtn.textContent='▶ Start navigation';navPanel.style.display='block';resultsEl.style.display='none';
+statusEl.textContent='JalanLah! • Destination selected: '+name;
 });resultsEl.appendChild(b);
 });
 }catch(err){resultsEl.innerHTML='<div class="result">Search failed. Check your internet connection and try again.</div>';statusEl.textContent='JalanLah! • Search error: '+err.message}
 });
 function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-map.on('dragstart',()=>follow=false);
+function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
+function instruction(step){const type=step.maneuver&&step.maneuver.type,mod=step.maneuver&&step.maneuver.modifier,street=step.name?' onto '+step.name:'';if(type==='arrive')return 'You have arrived';if(type==='depart')return 'Head '+(mod||'ahead')+street;if(type==='turn')return 'Turn '+(mod||'ahead')+street;if(type==='new name')return 'Continue'+street;if(type==='roundabout'||type==='rotary')return 'Enter the roundabout'+street;if(type==='merge')return 'Merge '+(mod||'ahead')+street;if(type==='on ramp')return 'Take the ramp'+street;if(type==='off ramp')return 'Take the exit'+street;if(type==='fork')return 'Keep '+(mod||'ahead')+street;if(type==='end of road')return 'At the end of the road, turn '+(mod||'ahead')+street;return (type||'Continue')+(street||' ahead')}
+async function calculateRoute(isReroute=false){
+if(!destination)return;if(!last){statusEl.textContent='Waiting for GPS. Allow location access, then try again.';startGPS();return}
+lastReroute=Date.now();startNavBtn.disabled=true;startNavBtn.textContent='Calculating…';statusEl.textContent=isReroute?'JalanLah! • Recalculating route…':'JalanLah! • Finding route…';
+try{
+const from=last.longitude+','+last.latitude,to=destination[1]+','+destination[0];
+const url='https://router.project-osrm.org/route/v1/driving/'+from+';'+to+'?overview=full&geometries=geojson&steps=true';
+const response=await fetch(url);if(!response.ok)throw new Error('Routing service unavailable ('+response.status+')');
+const data=await response.json();if(data.code!=='Ok'||!data.routes||!data.routes.length)throw new Error('No driving route found for this destination.');
+routeData=data.routes[0];const coords=routeData.geometry.coordinates.map(c=>[c[1],c[0]]);
+if(routeLine)map.removeLayer(routeLine);routeLine=L.polyline(coords,{color:'#1677ff',weight:7,opacity:.88}).addTo(map);
+if(!navigating){navigating=true;follow=true}
+map.fitBounds(routeLine.getBounds(),{padding:[35,35]});const km=(routeData.distance/1000).toFixed(1),mins=Math.max(1,Math.round(routeData.duration/60));
+routeSummaryEl.textContent='Driving • '+km+' km • about '+mins+' min';
+startNavBtn.textContent='Navigation active';startNavBtn.disabled=false;
+statusEl.textContent=isReroute?'JalanLah! • Route updated':'JalanLah! • Navigation started';
+updateProgress([last.latitude,last.longitude]);
+}catch(err){statusEl.textContent='JalanLah! • '+err.message;startNavBtn.textContent='▶ Try again';startNavBtn.disabled=false}
+}
+function nearestRouteDistance(ll){if(!routeData||!routeData.geometry)return Infinity;let best=Infinity;for(const c of routeData.geometry.coordinates){const d=map.distance(ll,[c[1],c[0]]);if(d<best)best=d}return best}
+function isOffRoute(ll){return nearestRouteDistance(ll)>80}
+function updateProgress(ll){
+if(!routeData)return;const steps=routeData.legs&&routeData.legs[0]&&routeData.legs[0].steps||[];let bestStep=null,best=Infinity;
+for(const step of steps){const loc=step.maneuver&&step.maneuver.location;if(!loc)continue;const d=map.distance(ll,[loc[1],loc[0]]);if(d<best){best=d;bestStep=step}}
+if(bestStep){const text=instruction(bestStep);nextTurnEl.textContent=best<35?'Next: '+text:'Upcoming: '+text+' • '+formatDistance(best)}
+if(follow)map.setView(ll,17);
+}
+startNavBtn.addEventListener('click',()=>calculateRoute(false));
+document.getElementById('stopNav').addEventListener('click',()=>{navigating=false;routeData=null;if(routeLine){map.removeLayer(routeLine);routeLine=null}navPanel.style.display=destination?'block':'none';nextTurnEl.textContent='Navigation stopped';startNavBtn.textContent='▶ Start navigation';statusEl.textContent='JalanLah! • Navigation stopped'});
+map.on('dragstart',()=>{follow=false});
 document.getElementById('locate').onclick=()=>{follow=true;if(last)map.setView([last.latitude,last.longitude],17);else startGPS()};
 document.getElementById('follow').onclick=()=>{follow=true;if(last)map.setView([last.latitude,last.longitude],17);else startGPS()};
 document.addEventListener('click',e=>{if(!document.getElementById('searchPanel').contains(e.target))resultsEl.style.display='none'});
