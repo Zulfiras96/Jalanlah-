@@ -346,7 +346,7 @@ async function calculateRoute(isReroute=false){
  try{
   const avoid=document.getElementById('tollPreference').value==='avoid';
   const costingOptions={};
-  if(mode==='motorcycle')costingOptions.motorcycle={use_highways:0.5,use_trails:0.0};
+  if(mode==='motorcycle')costingOptions.motorcycle={use_highways:0.5,use_trails:0.0,use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
   if(mode==='bicycle')costingOptions.bicycle={bicycle_type:'Road'};
   if(mode==='auto')costingOptions.auto={use_tolls:avoid?0.1:0.5,toll_booth_penalty:avoid?600:0};
   const payload={locations:[{lat:last.latitude,lon:last.longitude},{lat:destination[1],lon:destination[0]}],costing:mode,costing_options:costingOptions,units:'kilometers',language:'en',shape_format:'polyline6',filters:{action:'exclude',attributes:[]}};
@@ -394,7 +394,7 @@ async function loadMapPOIs(kind){
 }
 document.getElementById('tollLayer').addEventListener('click',()=>loadMapPOIs('toll'));
 document.getElementById('borderLayer').addEventListener('click',()=>loadMapPOIs('border'));
-document.getElementById('travelMode').addEventListener('change',e=>{routeMode=e.target.value;if(destination)routeSummaryEl.textContent='Travel mode changed. Tap Start navigation to recalculate.'});
+document.getElementById('travelMode').addEventListener('change',e=>{routeMode=e.target.value;const toll=document.getElementById('tollPreference');toll.disabled=routeMode==='bicycle';toll.title=routeMode==='bicycle'?'Toll avoidance applies only to motorised routes':'Choose whether to prefer avoiding toll roads';if(destination)routeSummaryEl.textContent=routeMode==='bicycle'?'Bicycle routes do not use motor-vehicle toll avoidance. Tap Start navigation to recalculate.':'Travel mode changed. Tap Start navigation to recalculate.'});
 document.getElementById('tollPreference').addEventListener('change',()=>{if(destination)routeSummaryEl.textContent='Toll preference changed. Tap Start navigation to recalculate.'});
 
 startNavBtn.addEventListener('click',()=>{enableScreenAwake();calculateRoute(false)});
