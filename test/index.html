@@ -87,6 +87,30 @@ body.is-navigating #navPanel{display:none!important}
  #speedPanel{transform:scale(.88);transform-origin:top left}
 }
 
+
+/* Final visual consistency and touch-friendly controls */
+:root{color-scheme:light}
+button,select,input{font:inherit}
+button{cursor:pointer;touch-action:manipulation;transition:filter .15s ease,transform .15s ease}
+button:active{filter:brightness(.94);transform:translateY(1px)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2f9dff;outline-offset:2px}
+#themeToggle,#voiceToggle{display:grid;place-items:center;padding:0;line-height:1}
+#speedPanel{min-height:106px}
+#searchPanel{border-radius:14px}
+#countryRow,#searchForm,#routeOptions select,#mapLayers button{min-height:42px}
+#searchForm button{flex:0 0 auto;min-width:72px}
+#routeOptions select{overflow:hidden;text-overflow:ellipsis}
+#mapLayers button{border-radius:10px}
+#results{border:1px solid #dfe6eb}
+.result:last-child{border-bottom:0}
+#stopNav{min-height:46px;backdrop-filter:blur(8px)}
+#voiceOverlay{border:1px solid #ffffff20}
+.maplibregl-ctrl-group{overflow:hidden;border-radius:12px!important;box-shadow:0 2px 10px #0003!important}
+.maplibregl-ctrl button{min-width:30px;min-height:30px}
+body.dark-mode #results{border-color:#344552}
+body.dark-mode #mapLayers button.active{background:#45d483;color:#102018}
+@media(prefers-reduced-motion:reduce){button{transition:none}*{scroll-behavior:auto!important}}
+
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
