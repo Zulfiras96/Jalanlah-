@@ -209,6 +209,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  #voiceOverlay strong{font-size:15px}
 }
 
+
+/* Retro-futurist 1980s map treatment: transform the actual map tiles */
+#map{background:#09051e}
+#map .maplibregl-canvas{
+ filter:invert(.82) sepia(.72) saturate(2.8) hue-rotate(205deg) brightness(.78) contrast(1.28);
+}
+.maplibregl-marker,.maplibregl-popup{filter:none}
+.maplibregl-popup-content{
+ background:#17113b!important;color:#f7f1ff!important;border:1px solid #35f5ff!important;
+ border-radius:4px!important;box-shadow:0 0 12px #35f5ff55!important;
+ font-family:"Courier New",monospace!important
+}
+.maplibregl-popup-tip{border-top-color:#17113b!important;border-bottom-color:#17113b!important}
+.maplibregl-ctrl-attrib{font-family:"Courier New",monospace!important;font-size:9px!important}
+#map .maplibregl-canvas-container{background:#09051e}
+
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
@@ -474,8 +490,8 @@ function instruction(step){
  if(t==='roundabout'||t==='rotary')return 'Enter the roundabout'+s;
  if(t==='merge')return 'Merge'+s;
  let text=step.instruction||'Continue straight'+s;
- text=text.replace(/\\b(north|northeast|north east|east|southeast|south east|south|southwest|south west|west|northwest|north west)\\b/gi,'straight');
- text=text.replace(/\\b(head|continue) straight\\b/gi,'$1 straight');
+ text=text.replace(/\b(north|northeast|north east|east|southeast|south east|south|southwest|south west|west|northwest|north west)\b/gi,'straight');
+ text=text.replace(/\b(head|continue) straight\b/gi,'$1 straight');
  return text;
 }
 function getTurnDirection(beginHeading,endHeading){
@@ -644,7 +660,7 @@ document.getElementById('stopNav').onclick=()=>{
  statusEl.textContent='JalanLah! • Navigation stopped'
 }
 map.on('dragstart',()=>{follow=false});
-document.getElementById('locate').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:15.5,pitch:navigating?55:0});else startGPS()};
+
 document.getElementById('follow').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:navigating?60:0});else startGPS()};
 document.addEventListener('click',e=>{if(!document.getElementById('searchPanel').contains(e.target))resultsEl.style.display='none'});
 window.addEventListener('resize',()=>map.resize());if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
