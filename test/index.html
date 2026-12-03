@@ -48,14 +48,14 @@ button{border:0;border-radius:10px;padding:11px 13px;font-size:14px;font-weight:
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
 const navPanel=document.getElementById('navPanel'),destinationNameEl=document.getElementById('destinationName'),routeSummaryEl=document.getElementById('routeSummary'),nextTurnEl=document.getElementById('nextTurn'),startNavBtn=document.getElementById('startNav');
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[103.8198,1.3521],zoom:12,pitch:0,bearing:0,attributionControl:true});
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/positron',center:[103.8198,1.3521],zoom:11,pitch:0,bearing:0,attributionControl:true,fadeDuration:0,maxTileCacheSize:100,refreshExpiredTiles:false,antialias:false});
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 map.on('load',()=>{
  statusEl.textContent='JalanLah! • 3D map ready';
  try{
  const style=map.getStyle(),src=Object.keys(style.sources||{}).find(k=>(style.sources[k].url||'').includes('openfreemap')||k==='openmaptiles')||'openmaptiles';
  if(map.getSource(src)){
- map.addLayer({id:'jalanlah-3d-buildings',source:src,'source-layer':'building',type:'fill-extrusion',minzoom:14,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','render_height'],0,'#c8d2dc',80,'#8294a8'],'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.82}});
+ map.addLayer({id:'jalanlah-3d-buildings',source:src,'source-layer':'building',type:'fill-extrusion',minzoom:16,paint:{'fill-extrusion-color':['interpolate',['linear'],['get','render_height'],0,'#c8d2dc',80,'#8294a8'],'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.82}});
  }
  }catch(e){console.log('3D building layer unavailable',e)}
 });
@@ -87,7 +87,7 @@ function setGpsMarker(ll){
 }
 function onPosition(p){
  last=p.coords;const ll=[last.longitude,last.latitude];setGpsMarker(ll);
- if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow)map.easeTo({center:ll,zoom:17,duration:500})}
+ if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow)map.easeTo({center:ll,zoom:15.5,duration:350})}
  if(navigating&&routeData){updateProgress(ll);if(isOffRoute(ll)&&Date.now()-lastReroute>15000)calculateRoute(true)}
 }
 async function lookupSpeedLimit(lat,lon){
@@ -147,7 +147,7 @@ async function calculateRoute(isReroute=false){
  if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');
  map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:geo}});
  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1677ff','line-width':7,'line-opacity':0.9}});
- navigating=true;follow=true;lastSpokenStep='';document.getElementById('voiceOverlay').style.display='block';document.getElementById('searchPanel').style.display='none';try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){};map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:60,bearing:last.heading==null?map.getBearing():last.heading,duration:1200});
+ navigating=true;follow=true;lastSpokenStep='';document.getElementById('voiceOverlay').style.display='block';document.getElementById('searchPanel').style.display='none';try{const C=window.AudioContext||window.webkitAudioContext;if(C&&!audioCtx)audioCtx=new C();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(e){};map.easeTo({center:[last.longitude,last.latitude],zoom:16.5,pitch:55,bearing:last.heading==null?map.getBearing():last.heading,duration:900});
  const km=(routeData.distance/1000).toFixed(1),mins=Math.max(1,Math.round(routeData.duration/60));routeSummaryEl.textContent='Driving • '+km+' km • about '+mins+' min';startNavBtn.textContent='Navigation active';startNavBtn.disabled=false;statusEl.textContent='JalanLah! • 3D navigation started';updateProgress([last.longitude,last.latitude]);
  }catch(err){statusEl.textContent='JalanLah! • '+err.message;startNavBtn.textContent='▶ Try again';startNavBtn.disabled=false}
 }
@@ -159,7 +159,7 @@ function updateProgress(ll){const steps=routeData.legs&&routeData.legs[0]&&route
  document.getElementById('voiceHeadline').textContent=spoken;
  document.getElementById('voiceDetail').textContent='In '+formatDistance(best)+' • Live route guidance';
  if(spoken!==lastSpokenStep&&(best<450||!lastSpokenStep)){lastSpokenStep=spoken;speak(spoken)}
- }if(follow)map.easeTo({center:ll,zoom:17,pitch:60,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})}
+ }if(follow)map.easeTo({center:ll,zoom:16.5,pitch:55,bearing:last&&last.heading!=null?last.heading:map.getBearing(),duration:450})}
 startNavBtn.addEventListener('click',()=>calculateRoute(false));
 document.getElementById('savePlace').addEventListener('click',()=>{if(destination)savePlace(destinationLabel||'Saved destination',destination);else statusEl.textContent='Select a destination first.'});
 document.getElementById('voiceToggle').addEventListener('click',()=>{
@@ -177,7 +177,7 @@ document.getElementById('saveCurrent').addEventListener('click',()=>{
 renderSavedPlaces();
 document.getElementById('stopNav').onclick=()=>{navigating=false;routeData=null;document.getElementById('voiceOverlay').style.display='none';document.getElementById('searchPanel').style.display='block';if('speechSynthesis'in window)window.speechSynthesis.cancel();if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getSource('route'))map.removeSource('route');map.easeTo({pitch:0,duration:800});navPanel.style.display=destination?'block':'none';nextTurnEl.textContent='Navigation stopped';startNavBtn.textContent='▶ Start navigation';statusEl.textContent='JalanLah! • Navigation stopped'};
 map.on('dragstart',()=>{follow=false});
-document.getElementById('locate').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:navigating?60:0});else startGPS()};
+document.getElementById('locate').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:15.5,pitch:navigating?55:0});else startGPS()};
 document.getElementById('follow').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:navigating?60:0});else startGPS()};
 document.addEventListener('click',e=>{if(!document.getElementById('searchPanel').contains(e.target))resultsEl.style.display='none'});
 window.addEventListener('resize',()=>map.resize());if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
