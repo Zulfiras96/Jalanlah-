@@ -255,6 +255,7 @@ map.on('load',()=>{
 });
 let mapLoaded=false;map.on('load',()=>{mapLoaded=true});map.on('error',e=>{if(e&&e.error){console.log(e.error);if(!mapLoaded)statusEl.textContent='JalanLah! • Map download failed. Check connection and reload.'}});setTimeout(()=>{if(!mapLoaded)statusEl.textContent='JalanLah! • Map is taking too long. Check connection or reload.'},15000);
 let gpsMarker=null,last=null,watchId=null,destination=null,destinationLabel='',routeData=null,navigating=false,lastReroute=0,follow=true,pendingStartNavigation=false;
+let hasCenteredOnGPS=false;
 let routeMode='motorcycle',poiMarkers=[],lastPoiLookup=null,lastPoiLookupAt=0,poiLookupPending=false;
 let routeAlternatives=[],selectedRouteIndex=0,routeAvoidPreference=false;
 let lastFix=null,currentSpeed=0,postedLimit=null,lastLimitLookup=0,overLimitActive=false,audioCtx=null;
@@ -342,9 +343,14 @@ function updateSpeedometer(coords){
 }
 function onPosition(p){
  last=p.coords;const ll=[last.longitude,last.latitude];setGpsMarker(ll);updateSpeedometer(last);
+ if(!hasCenteredOnGPS){
+  hasCenteredOnGPS=true;follow=true;
+  const centerOnFirstFix=()=>{if(!navigating)map.easeTo({center:ll,zoom:16.5,pitch:0,duration:900})};
+  if(mapLoaded)centerOnFirstFix();else map.once('load',centerOnFirstFix);
+ }
  if(Number(last.accuracy)<=50&&Date.now()-lastLimitLookup>30000)lookupSpeedLimit(last.latitude,last.longitude);
  if(Number(last.accuracy)<=80)autoLoadNearbyPOIs(last.latitude,last.longitude);
- if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow)map.easeTo({center:ll,zoom:15.5,duration:350})}
+ if(!navigating){statusEl.textContent='JalanLah! • GPS active ±'+Math.round(last.accuracy)+' m • '+Math.round((last.speed||0)*3.6)+' km/h';if(follow&&hasCenteredOnGPS&&mapLoaded)map.easeTo({center:ll,zoom:16.5,duration:350})}
  if(pendingStartNavigation&&destination){pendingStartNavigation=false;calculateRoute(false)}
  if(navigating&&routeData){updateProgress(ll);if(isOffRoute(ll)&&Date.now()-lastReroute>15000)calculateRoute(true)}
 }
@@ -395,7 +401,8 @@ function startGPS(){
   if(pendingStartNavigation){pendingStartNavigation=false;startNavBtn.disabled=false;startNavBtn.textContent='▶ Try again';routeSummaryEl.textContent=message}
   return;
  }
- statusEl.textContent='Requesting precise location…';
+ statusEl.textContent='Requesting your current location…';
+ if(!hasCenteredOnGPS)follow=true;
  try{
   if(watchId!==null)navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(onPosition,onError,{enableHighAccuracy:true,maximumAge:1500,timeout:20000});
