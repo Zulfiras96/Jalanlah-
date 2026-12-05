@@ -236,6 +236,85 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .maplibregl-ctrl-attrib{font-family:"Courier New",monospace!important;font-size:9px!important}
 #map .maplibregl-canvas-container{background:#09051e}
 
+
+/* Google Maps + Waze-inspired clean navigation interface */
+:root{color-scheme:light;--jl-blue:#1677e8;--jl-ink:#202124;--jl-muted:#687078;--jl-card:#fff;--jl-shadow:0 2px 12px rgba(32,40,50,.20)}
+html,body{font-family:Roboto,Arial,sans-serif!important;background:#eef1f4!important;color:var(--jl-ink)!important}
+body:after{display:none!important}
+#map{background:#e8edf0!important}
+#map .maplibregl-canvas{filter:none!important}
+#searchPanel{top:12px!important;left:12px!important;right:12px!important;max-height:calc(100dvh - 150px)!important;overflow:visible!important}
+#searchForm{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 15px!important;min-height:56px!important;background:#fff!important;color:var(--jl-ink)!important;border:0!important;border-radius:18px!important;box-shadow:var(--jl-shadow)!important}
+#searchInput{font-family:Roboto,Arial,sans-serif!important;font-size:16px!important;color:var(--jl-ink)!important;background:transparent!important;padding:10px 4px!important}
+#searchInput::placeholder{color:#747b82!important}
+#searchForm button{min-height:42px!important;padding:0 16px!important;background:var(--jl-blue)!important;color:#fff!important;border:0!important;border-radius:22px!important;box-shadow:none!important;font-family:Roboto,Arial,sans-serif!important;font-size:13px!important;letter-spacing:0!important}
+#routeOptions{gap:8px!important;margin-top:9px!important}
+#routeOptions select{min-height:40px!important;padding:0 12px!important;border:0!important;border-radius:20px!important;background:#fff!important;color:#30363b!important;box-shadow:var(--jl-shadow)!important;font:600 12px Roboto,Arial,sans-serif!important}
+#results{margin-top:8px!important;background:#fff!important;border:0!important;border-radius:16px!important;box-shadow:var(--jl-shadow)!important;max-height:42vh!important}
+.result{background:#fff!important;color:#202124!important;border-bottom:1px solid #edf0f2!important;padding:14px 16px!important;font:14px Roboto,Arial,sans-serif!important}
+.result small{color:#70777e!important}
+#speedPanel{top:auto!important;left:14px!important;right:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:88px!important;min-height:76px!important;padding:9px 8px!important;display:grid!important;grid-template-columns:1fr!important;grid-template-areas:"speed" "unit" "limit" "caption"!important;gap:1px!important;text-align:center!important;background:#fff!important;color:#202124!important;border:0!important;border-radius:16px!important;box-shadow:var(--jl-shadow)!important}
+#speedValue{font:700 27px/1.05 Roboto,Arial,sans-serif!important;color:#202124!important;text-shadow:none!important}
+#speedUnit,#limitCaption{font:700 9px Roboto,Arial,sans-serif!important;color:#6c737a!important;letter-spacing:.5px!important;padding:0!important}
+#limitValue{font:700 17px Roboto,Arial,sans-serif!important;color:#202124!important;border:0!important;padding:3px 0 0!important;margin:2px 0 0!important}
+#speedPanel.over{background:#fff1f0!important;border:2px solid #d93025!important}
+#themeToggle,#voiceToggle{top:calc(84px + env(safe-area-inset-top))!important;width:42px!important;height:42px!important;background:#fff!important;color:#30363b!important;border:0!important;border-radius:50%!important;box-shadow:var(--jl-shadow)!important;font-size:18px!important}
+#themeToggle{right:12px!important}
+#voiceToggle{right:62px!important}
+#recenter{right:14px!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:46px!important;height:46px!important;background:#fff!important;color:var(--jl-blue)!important;border:0!important;border-radius:50%!important;box-shadow:var(--jl-shadow)!important;font:26px Arial,sans-serif!important}
+#actions{left:50%!important;right:auto!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;gap:8px!important}
+#actions button{min-height:44px!important;padding:0 16px!important;background:#fff!important;color:#30363b!important;border:0!important;border-radius:22px!important;box-shadow:var(--jl-shadow)!important;font:600 12px Roboto,Arial,sans-serif!important}
+#stopNav{bottom:calc(24px + env(safe-area-inset-bottom))!important;background:#d93025!important;color:#fff!important;border:0!important;border-radius:24px!important;box-shadow:var(--jl-shadow)!important;font:600 14px Roboto,Arial,sans-serif!important}
+#navPanel{left:10px!important;right:10px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;padding:16px!important;background:#fff!important;color:#202124!important;border:0!important;border-radius:20px!important;box-shadow:0 4px 22px rgba(0,0,0,.22)!important}
+#destinationName{font:700 16px Roboto,Arial,sans-serif!important;color:#202124!important}
+#routeSummary{font:13px Roboto,Arial,sans-serif!important;color:#626970!important}
+#nextTurn{font:700 15px Roboto,Arial,sans-serif!important;color:#202124!important}
+#routeChoices button{background:#f1f3f4!important;color:#30363b!important;border:1px solid #e2e5e8!important;border-radius:18px!important;box-shadow:none!important;font:600 11px Roboto,Arial,sans-serif!important;text-transform:none!important}
+#routeChoices button.active{background:#e8f0fe!important;color:#1558b0!important;border-color:#8ab4f8!important}
+#navButtons button{min-height:46px!important;border:0!important;border-radius:24px!important;box-shadow:none!important;font:600 13px Roboto,Arial,sans-serif!important}
+#startNav{background:var(--jl-blue)!important;color:#fff!important}
+#savePlace,#saveCurrent{background:#f1f3f4!important;color:#30363b!important}
+#savedPanel{background:#fff!important;color:#202124!important;border:0!important;border-radius:18px!important;box-shadow:var(--jl-shadow)!important}
+#savedPanel h3{color:#202124!important;font:700 17px Roboto,Arial,sans-serif!important}
+.savedItem{border-color:#edf0f2!important}
+.savedItem button:first-child{background:#fff!important;color:#202124!important}
+.savedItem button:last-child{background:#fce8e6!important;color:#b3261e!important}
+#voiceOverlay{top:12px!important;left:12px!important;right:12px!important;max-width:none!important;padding:14px 16px!important;background:#1768c4!important;color:#fff!important;border:0!important;border-radius:16px!important;box-shadow:var(--jl-shadow)!important;pointer-events:none}
+#voiceOverlay strong{font:700 18px Roboto,Arial,sans-serif!important;color:#fff!important;text-shadow:none!important}
+#voiceOverlay small{font:12px Roboto,Arial,sans-serif!important;color:#e7f1ff!important}
+.maplibregl-ctrl-bottom-right{bottom:calc(88px + env(safe-area-inset-bottom))!important;right:10px!important}
+.maplibregl-ctrl-group{background:#fff!important;border:0!important;border-radius:12px!important;box-shadow:var(--jl-shadow)!important}
+.maplibregl-ctrl-group button{filter:none!important;background-color:#fff!important}
+.maplibregl-ctrl-attrib{background:rgba(255,255,255,.85)!important;color:#4e555b!important;font:10px Arial,sans-serif!important}
+.maplibregl-ctrl-attrib a{color:#1768c4!important}
+.maplibregl-popup-content{background:#fff!important;color:#202124!important;border:0!important;border-radius:12px!important;box-shadow:var(--jl-shadow)!important;font:14px Roboto,Arial,sans-serif!important}
+.maplibregl-popup-tip{border-top-color:#fff!important;border-bottom-color:#fff!important}
+body.dark-mode{background:#15191e!important;color:#f1f3f4!important}
+body.dark-mode #searchForm,body.dark-mode #results,body.dark-mode #navPanel,body.dark-mode #savedPanel{background:#252b32!important;color:#f1f3f4!important}
+body.dark-mode #searchInput{background:transparent!important;color:#f1f3f4!important}
+body.dark-mode #searchInput::placeholder{color:#b0b8c0!important}
+body.dark-mode #routeOptions select,body.dark-mode #themeToggle,body.dark-mode #voiceToggle,body.dark-mode #recenter,body.dark-mode #actions button{background:#252b32!important;color:#f1f3f4!important}
+body.dark-mode #speedPanel{background:#252b32!important;color:#f1f3f4!important}
+body.dark-mode #speedValue,body.dark-mode #limitValue,body.dark-mode #destinationName,body.dark-mode #nextTurn{color:#f1f3f4!important}
+body.dark-mode #routeSummary,body.dark-mode #speedUnit,body.dark-mode #limitCaption{color:#b0b8c0!important}
+body.dark-mode .result,body.dark-mode .savedItem button:first-child{background:#252b32!important;color:#f1f3f4!important}
+body.dark-mode #routeChoices button{background:#343c45!important;color:#f1f3f4!important}
+body.dark-mode #routeChoices button.active{background:#174a7e!important;color:#fff!important}
+body.dark-mode .maplibregl-ctrl-group,body.dark-mode .maplibregl-ctrl-group button{background:#252b32!important}
+@media(max-width:380px){
+ #searchPanel{left:8px!important;right:8px!important;top:8px!important}
+ #searchForm{min-height:52px!important}
+ #routeOptions select{font-size:11px!important;padding:0 9px!important}
+ #speedPanel{left:9px!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;width:78px!important}
+ #recenter{right:9px!important;bottom:calc(18px + env(safe-area-inset-bottom))!important}
+ #themeToggle{right:8px!important}
+ #voiceToggle{right:56px!important}
+ #actions{bottom:calc(18px + env(safe-area-inset-bottom))!important}
+}
+@media(max-height:600px){
+ #searchPanel{top:6px!important}
+ #speedPanel{transform:none!important}
+}
 </style></head><body>
 <div id="map"></div><div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
