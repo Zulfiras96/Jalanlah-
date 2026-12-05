@@ -368,6 +368,26 @@ body.dark-mode .maplibregl-ctrl-group,body.dark-mode .maplibregl-ctrl-group butt
 .settingSwitch.on{background:#168bd2!important}.settingSwitch.on:after{left:24px;background:#fff}
 .settingNote{padding:20px;color:#b7bdc4;font-size:13px;line-height:1.5}
 @media(max-width:380px){.settingsRow{min-height:70px;padding:10px 16px}.settingsIcon{width:40px;height:40px;flex-basis:40px}}
+
+/* V40: final top-bar geometry and reliable settings overlay */
+#menuButton{position:fixed!important;display:flex!important;align-items:center!important;justify-content:center!important;top:calc(10px + env(safe-area-inset-top))!important;left:12px!important;right:auto!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;padding:0!important;z-index:2147483000!important;pointer-events:auto!important;background:#202124!important;color:#fff!important;border:0!important;border-radius:14px!important;box-shadow:0 2px 12px #0004!important;font:24px Arial,sans-serif!important}
+#themeToggle,#voiceToggle{position:fixed!important;display:flex!important;align-items:center!important;justify-content:center!important;top:calc(10px + env(safe-area-inset-top))!important;right:auto!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;z-index:2147482999!important;pointer-events:auto!important;background:#fff!important;color:#30363b!important;border:0!important;border-radius:50%!important;box-shadow:0 2px 12px #0003!important;font:20px Arial,sans-serif!important}
+#themeToggle{right:12px!important}
+#voiceToggle{right:64px!important}
+#searchPanel{position:fixed!important;top:calc(68px + env(safe-area-inset-top))!important;left:12px!important;right:12px!important;z-index:100!important;max-height:calc(100dvh - 84px - env(safe-area-inset-top))!important;overflow-y:auto!important}
+#settingsScreen{position:fixed!important;inset:0!important;z-index:2147482000!important;display:none!important;overflow-y:auto!important;background:#202124!important;color:#f1f3f4!important;pointer-events:none!important}
+#settingsScreen.open{display:block!important;pointer-events:auto!important}
+#settingsScreen[aria-hidden="true"]{display:none!important}
+#settingsClose{position:absolute!important;top:14px!important;right:14px!important;float:none!important;z-index:2!important}
+.settingsHeader{padding-top:24px!important}
+.settingsContent{padding-bottom:32px!important}
+#savedPanel{z-index:1000!important}
+@media(max-width:380px){
+ #menuButton{left:8px!important;width:44px!important;height:44px!important}
+ #themeToggle{right:8px!important}
+ #voiceToggle{right:58px!important}
+ #searchPanel{top:calc(66px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important}
+}
 </style></head><body>
 <div id="map"></div><button id="menuButton" aria-label="Open menu" title="Menu">☰</button>
 <div id="settingsScreen" aria-hidden="true">
@@ -449,8 +469,12 @@ const settingsScreen=document.getElementById('settingsScreen'),settingsHome=docu
 function openSettings(){settingsScreen.classList.add('open');settingsScreen.setAttribute('aria-hidden','false');settingsHome.hidden=false;settingsDetail.hidden=true}
 function closeSettings(){settingsScreen.classList.remove('open');settingsScreen.setAttribute('aria-hidden','true')}
 // Bind the menu directly so unrelated optional UI errors cannot disable it.
-document.getElementById('menuButton').onclick=()=>{settingsScreen.classList.add('open');settingsScreen.setAttribute('aria-hidden','false');settingsHome.hidden=false;settingsDetail.hidden=true};
-document.getElementById('menuButton').addEventListener('click',openSettings);
+const menuButton=document.getElementById('menuButton');
+function openSettings(){settingsScreen.classList.add('open');settingsScreen.setAttribute('aria-hidden','false');settingsHome.hidden=false;settingsDetail.hidden=true;document.body.style.overflow='hidden'}
+function closeSettings(){settingsScreen.classList.remove('open');settingsScreen.setAttribute('aria-hidden','true');document.body.style.overflow=''}
+menuButton.type='button';
+menuButton.onclick=e=>{e.preventDefault();e.stopPropagation();openSettings()};
+menuButton.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();openSettings()},{passive:false});
 document.getElementById('settingsClose').addEventListener('click',closeSettings);
 settingsScreen.addEventListener('click',e=>{if(e.target===settingsScreen)closeSettings()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsScreen.classList.contains('open'))closeSettings()});
