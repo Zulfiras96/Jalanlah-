@@ -409,7 +409,48 @@ body.dark-mode .maplibregl-ctrl-group,body.dark-mode .maplibregl-ctrl-group butt
  #voiceToggle{right:54px!important;width:40px!important;height:40px!important}
  #searchPanel{top:calc(68px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important}
 }
-</style></head><body>
+
+/* JalanLah account gate */
+#authGate{display:none;position:fixed;inset:0;z-index:99999;overflow:auto;background:radial-gradient(ellipse at top,#28145a 0%,#100b2b 62%,#08051a 100%);color:#f7f1ff;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));font-family:"Courier New",monospace;align-items:center;justify-content:center}
+body.auth-locked{overflow:hidden}
+body.auth-locked>#authGate{display:flex}
+body.auth-locked>:not(#authGate){visibility:hidden!important;pointer-events:none!important}
+#authCard{width:min(100%,430px);border:1px solid #35f5ff;border-radius:8px;padding:24px 20px;background:linear-gradient(145deg,#21164e,#100d2c);box-shadow:0 0 24px #35f5ff30,7px 7px 0 #08051a}
+#authLogo{font-size:32px;font-weight:900;letter-spacing:2px;color:#35f5ff;text-shadow:0 0 12px #35f5ff;text-align:center}
+#authTag{font-size:11px;letter-spacing:3px;text-align:center;color:#ff4fd8;margin:7px 0 24px}
+.authTabs{display:flex;gap:8px;margin-bottom:16px}
+.authTabs button{flex:1;padding:11px 6px;font-size:12px}
+.authTabs button.active{background:#35f5ff!important;color:#100b2b!important}
+.authField{display:block;width:100%;margin:10px 0;padding:13px 12px;border:1px solid #6551a8;border-radius:4px;background:#0d0926;color:#fff;font:14px "Courier New",monospace}
+.authAction{width:100%;margin-top:12px;padding:14px;background:#ff4fd8!important;color:#160b2d!important;border-color:#ffd2f5!important}
+#authMessage{min-height:36px;margin-top:14px;color:#ffe66d;font-size:12px;line-height:1.5;text-align:center;overflow-wrap:anywhere}
+#authHint{font-size:11px;color:#aaa0d1;line-height:1.5;text-align:center;margin-top:12px}
+#authRecaptcha{margin-top:10px}
+body.auth-locked #map{visibility:hidden}
+</style></head><body class="auth-locked">
+<div id="authGate" role="dialog" aria-modal="true" aria-label="JalanLah account login">
+ <div id="authCard">
+  <div id="authLogo">JALANLAH!</div><div id="authTag">YOUR JOURNEY • YOUR CREW</div>
+  <div class="authTabs"><button type="button" id="emailTab" class="active">EMAIL LOGIN</button><button type="button" id="phoneTab">MOBILE OTP</button></div>
+  <form id="emailAuthForm">
+   <input class="authField" id="authEmail" type="email" placeholder="Email address" autocomplete="email" required>
+   <input class="authField" id="authPassword" type="password" placeholder="Password" autocomplete="current-password" minlength="6" required>
+   <input class="authField" id="authName" type="text" placeholder="Display name (for new account)" autocomplete="nickname" style="display:none">
+   <button class="authAction" id="emailSubmit" type="submit">LOG IN</button>
+   <button type="button" id="authForgot" class="authAction" style="background:#21164e!important;color:#35f5ff!important">FORGOT PASSWORD</button>
+  </form>
+  <form id="phoneAuthForm" style="display:none">
+   <input class="authField" id="authPhone" type="tel" placeholder="+65 8123 4567" autocomplete="tel" inputmode="tel">
+   <button class="authAction" id="sendOtp" type="button">SEND SMS CODE</button>
+   <input class="authField" id="authOtp" type="text" placeholder="6-digit SMS code" inputmode="numeric" autocomplete="one-time-code" style="display:none">
+   <button class="authAction" id="verifyOtp" type="button" style="display:none">VERIFY & LOG IN</button>
+   <div id="authRecaptcha"></div>
+  </form>
+  <div id="authMessage" aria-live="polite">Sign in to continue to JalanLah!</div>
+  <div id="authHint">New here? Choose email login and enter a display name to create an account. Phone login uses SMS verification.</div>
+ </div>
+</div>
+
 <div id="map"></div><button id="menuButton" aria-label="Open menu" title="Menu">☰</button>
 <div id="settingsScreen" aria-hidden="true">
  <div class="settingsHeader"><button id="settingsClose" aria-label="Close menu">×</button><div class="settingsProfile"><div class="profileAvatar">JL</div><div><strong>JalanLah!</strong><small>Your journey, your way</small></div></div></div>
@@ -451,7 +492,7 @@ body.dark-mode .maplibregl-ctrl-group,body.dark-mode .maplibregl-ctrl-group butt
 <div id="routeChoices" aria-label="Alternative routes"></div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button></div></div>
 <div id="actions"><button id="savedToggle">★ Saved</button></div>
 <button id="recenter" aria-label="Recenter map on my location" title="Recenter on my location">⌖</button>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
 const navPanel=document.getElementById('navPanel'),destinationNameEl=document.getElementById('destinationName'),routeSummaryEl=document.getElementById('routeSummary'),nextTurnEl=document.getElementById('nextTurn'),startNavBtn=document.getElementById('startNav');
