@@ -210,6 +210,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 }
 
 
+/* Compact always-available GPS recenter control */
+#recenter{
+ position:fixed;z-index:12;right:12px;bottom:calc(142px + env(safe-area-inset-bottom));
+ width:42px;height:42px;min-height:42px;padding:0;
+ display:grid;place-items:center;font-size:24px;line-height:1;
+ background:#21164e!important;color:#35f5ff!important;
+ border:1px solid #35f5ff!important;border-radius:5px!important;
+ box-shadow:0 0 12px #35f5ff55,3px 3px 0 #08051a!important;
+}
+#recenter:active{color:#ffe66d!important;box-shadow:0 0 16px #ff4fd899!important}
+@media(max-width:380px){#recenter{right:9px;bottom:calc(138px + env(safe-area-inset-bottom));width:40px;height:40px}}
 /* Retro-futurist 1980s map treatment: transform the actual map tiles */
 #map{background:#09051e}
 #map .maplibregl-canvas{
@@ -237,7 +248,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div id="searchPanel"><form id="searchForm"><input id="searchInput" type="search" placeholder="Search places, roads, addresses…" autocomplete="off"><button type="submit">Search</button></form><div id="routeOptions"><select id="travelMode" aria-label="Travel mode"><option value="motorcycle">🏍 Motorcycle</option><option value="bicycle">🚲 Bicycle</option><option value="auto">🚗 Car</option></select><select id="tollPreference" aria-label="Toll preference"><option value="include">Tolls: Include</option><option value="avoid">Tolls: Prefer avoid</option></select></div><div id="results"></div></div>
 <div id="navPanel"><div id="destinationName">Destination selected</div><div id="routeSummary">Your current GPS location will be used as the starting point.</div>
 <div id="routeChoices" aria-label="Alternative routes"></div><div id="nextTurn"></div><div id="navButtons"><button id="startNav">▶ Start navigation</button><button id="savePlace">☆ Save place</button></div></div>
-<div id="actions"><button id="savedToggle">★ Saved</button><button id="follow" aria-label="Follow location">⌖</button></div>
+<div id="actions"><button id="savedToggle">★ Saved</button></div>
+<button id="recenter" aria-label="Recenter map on my location" title="Recenter on my location">⌖</button>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const statusEl=document.getElementById('status'),searchForm=document.getElementById('searchForm'),searchInput=document.getElementById('searchInput'),resultsEl=document.getElementById('results');
@@ -668,7 +680,17 @@ document.getElementById('stopNav').onclick=()=>{
 }
 map.on('dragstart',()=>{follow=false});
 
-document.getElementById('follow').onclick=()=>{follow=true;if(last)map.easeTo({center:[last.longitude,last.latitude],zoom:17,pitch:navigating?60:0});else startGPS()};
+document.getElementById('recenter').onclick=()=>{
+ follow=true;
+ if(last){
+  const ll=[last.longitude,last.latitude];
+  map.easeTo({center:ll,zoom:navigating?17:16.5,pitch:navigating?60:0,bearing:navigating&&last.heading!=null?last.heading:map.getBearing(),duration:850});
+  statusEl.textContent='JalanLah! • Map centred on your live location';
+ }else{
+  statusEl.textContent='JalanLah! • Waiting for your GPS location…';
+  startGPS();
+ }
+};
 document.addEventListener('click',e=>{if(!document.getElementById('searchPanel').contains(e.target))resultsEl.style.display='none'});
 window.addEventListener('resize',()=>map.resize());if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 startGPS();
