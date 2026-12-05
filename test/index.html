@@ -237,6 +237,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #map .maplibregl-canvas-container{background:#09051e}
 
 
+/* Final interaction and layout safeguards */
+#menuButton{top:calc(12px + env(safe-area-inset-top))!important;left:12px!important;display:grid;place-items:center;font-size:21px!important}
+#searchPanel{top:calc(68px + env(safe-area-inset-top))!important}
+body.dark-mode #menuButton{background:#252b32!important;color:#f1f3f4!important}
+#settingsScreen{overscroll-behavior:contain}
+#settingsScreen button:focus-visible,#settingsScreen select:focus-visible{outline:2px solid #39bdf2!important;outline-offset:2px}
+.settingsRow:active{background:#34383e!important}
+#settingsDetail[hidden],#settingsHome[hidden]{display:none!important}
+@media(max-height:600px){#settingsScreen{padding-bottom:calc(12px + env(safe-area-inset-bottom))}}
 /* Google Maps + Waze-inspired clean navigation interface */
 :root{color-scheme:light;--jl-blue:#1677e8;--jl-ink:#202124;--jl-muted:#687078;--jl-card:#fff;--jl-shadow:0 2px 12px rgba(32,40,50,.20)}
 html,body{font-family:Roboto,Arial,sans-serif!important;background:#eef1f4!important;color:var(--jl-ink)!important}
@@ -424,6 +433,8 @@ function openSettings(){settingsScreen.classList.add('open');settingsScreen.setA
 function closeSettings(){settingsScreen.classList.remove('open');settingsScreen.setAttribute('aria-hidden','true')}
 document.getElementById('menuButton').addEventListener('click',openSettings);
 document.getElementById('settingsClose').addEventListener('click',closeSettings);
+settingsScreen.addEventListener('click',e=>{if(e.target===settingsScreen)closeSettings()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsScreen.classList.contains('open'))closeSettings()});
 function settingRow(label,description,control){return '<div class="settingOption"><div>'+label+'<small>'+description+'</small></div>'+control+'</div>'}
 function switchControl(id,on){return '<button class="settingSwitch '+(on?'on':'')+'" id="'+id+'" aria-pressed="'+(on?'true':'false')+'"></button>'}
 function showSettingsPage(page){
@@ -431,10 +442,10 @@ function showSettingsPage(page){
  detailHeading.innerHTML='<button class="detailBack" id="detailBack" aria-label="Back">‹</button>'+titles[page];
  let html='';
  if(page==='general')html=settingRow('Distance units','Route distances are shown in kilometres','<b>KM</b>');
- if(page==='map')html=settingRow('Dark map interface','Switch between light and dark display',switchControl('settingDark',darkMode))+settingRow('Map rotation','Follow your direction while navigating','<b>GPS</b>');
+ if(page==='map')html=settingRow('Dark map interface','Switch between light and dark display',switchControl('settingDark',darkMode))+settingRow('Follow my location','Keep the map centred on your GPS position',switchControl('settingFollow',follow));
  if(page==='voice')html=settingRow('Voice guidance','Speak turn-by-turn instructions',switchControl('settingVoice',voiceEnabled))+settingRow('Speed warning sound','Play a chime when above the speed limit',switchControl('settingSpeedAlert',speedAlertsEnabled));
  if(page==='navigation')html=settingRow('Travel mode','Choose your vehicle or bicycle','<select id="settingTravel"><option value="motorcycle">Motorcycle</option><option value="bicycle">Bicycle</option><option value="auto">Car</option></select>')+settingRow('Route alternatives','Show available alternative routes','<b>Up to 4</b>');
- if(page==='vehicle')html=settingRow('Vehicle profile','Current routing profile','<b id="vehicleProfile">Motorcycle</b>')+'<div class="settingNote">Vehicle-specific dimensions and restrictions are not currently configured.</div>';
+ if(page==='vehicle')html=settingRow('Vehicle profile','Choose the routing profile','<select id="vehicleTravel"><option value="motorcycle">Motorcycle</option><option value="bicycle">Bicycle</option><option value="auto">Car</option></select>')+'<div class="settingNote">Vehicle-specific dimensions and restrictions are not currently configured.</div>';
  if(page==='tolls')html=settingRow('Prefer to avoid toll roads','Routing preference for motorised trips',switchControl('settingTolls',document.getElementById('tollPreference').value==='avoid'));
  if(page==='alerts')html=settingRow('Speed limit warning','Alert when speed reaches 10 km/h above the mapped limit',switchControl('settingSpeedAlert2',speedAlertsEnabled))+'<div class="settingNote">Speed limits depend on OpenStreetMap data and may be missing or out of date. Always follow posted road signs.</div>';
  if(page==='audio')html=settingRow('Voice guidance','Turn spoken instructions on or off',switchControl('settingVoice2',voiceEnabled))+'<div class="settingNote">External music-player integration is not available yet.</div>';
@@ -449,12 +460,15 @@ function showSettingsPage(page){
  document.getElementById('detailBack').onclick=()=>{settingsDetail.hidden=true;settingsHome.hidden=false};
  const bindSwitch=(id,get,set)=>{const el=document.getElementById(id);if(el){el.onclick=()=>{set(!get());el.classList.toggle('on',get());el.setAttribute('aria-pressed',String(get()))}}};
  bindSwitch('settingDark',()=>darkMode,v=>{darkMode=v;applyTheme(v);});
+ bindSwitch('settingFollow',()=>follow,v=>{follow=v;if(v&&last)map.easeTo({center:[last.longitude,last.latitude],zoom:navigating?17:16.5,pitch:navigating?60:0,duration:700})});
  bindSwitch('settingVoice',()=>voiceEnabled,v=>setVoice(v));
  bindSwitch('settingVoice2',()=>voiceEnabled,v=>setVoice(v));
  bindSwitch('settingSpeedAlert',()=>speedAlertsEnabled,v=>setSpeedAlerts(v));
  bindSwitch('settingSpeedAlert2',()=>speedAlertsEnabled,v=>setSpeedAlerts(v));
  bindSwitch('settingTolls',()=>document.getElementById('tollPreference').value==='avoid',v=>{document.getElementById('tollPreference').value=v?'avoid':'include';if(destination)routeSummaryEl.textContent='Toll preference changed. Tap Start navigation to recalculate.'});
- const travel=document.getElementById('settingTravel');if(travel){travel.value=routeMode;travel.onchange=()=>{routeMode=travel.value;document.getElementById('travelMode').value=routeMode;document.getElementById('travelMode').dispatchEvent(new Event('change'));document.getElementById('vehicleProfile').textContent=travel.options[travel.selectedIndex].text}}
+ const syncTravelMode=value=>{routeMode=value;document.getElementById('travelMode').value=value;document.getElementById('travelMode').dispatchEvent(new Event('change'));const profile=document.getElementById('vehicleProfile');if(profile)profile.textContent=document.getElementById('travelMode').selectedOptions[0].text};
+ const travel=document.getElementById('settingTravel');if(travel){travel.value=routeMode;travel.onchange=()=>syncTravelMode(travel.value)}
+ const vehicleTravel=document.getElementById('vehicleTravel');if(vehicleTravel){vehicleTravel.value=routeMode;vehicleTravel.onchange=()=>syncTravelMode(vehicleTravel.value)}
  const share=document.getElementById('shareApp');if(share){share.onclick=()=>{const url=location.href;if(navigator.share)navigator.share({title:'JalanLah!',text:'Try JalanLah! GPS navigation',url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{share.textContent='Copied!'})}}
 }
 document.querySelectorAll('.settingsRow').forEach(row=>row.addEventListener('click',()=>showSettingsPage(row.dataset.page)));
@@ -670,7 +684,7 @@ searchForm.addEventListener('submit',async e=>{
   const bias=searchBias();let url='https://photon.komoot.io/api/?q='+encodeURIComponent(searchText(q))+'&limit=7&lang=en';if(bias)url+='&lat='+bias[1]+'&lon='+bias[0];
   const response=await fetch(url);if(!response.ok)throw new Error('Search service unavailable');
   const features=(await response.json()).features||[];
-  if(!features.length){resultsEl.innerHTML='<div class="result">No places found in that country. Try another spelling or choose Any country.</div>';return}
+  if(!features.length){resultsEl.innerHTML='<div class="result">No matching places found. Try a nearby landmark or a different spelling.</div>';return}
   showSuggestionFeatures(features,'Search results');
  }catch(err){resultsEl.innerHTML='<div class="result">Search failed. Check your internet connection.</div>';statusEl.textContent='JalanLah! • Search error'}
 });
