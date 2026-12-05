@@ -388,6 +388,27 @@ body.dark-mode .maplibregl-ctrl-group,body.dark-mode .maplibregl-ctrl-group butt
  #voiceToggle{right:58px!important}
  #searchPanel{top:calc(66px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important}
 }
+
+/* V41 responsive header: dedicated row for map actions, search below */
+#menuButton{position:fixed!important;top:calc(10px + env(safe-area-inset-top))!important;left:12px!important;right:auto!important;width:46px!important;height:46px!important;z-index:2147483000!important;display:grid!important;place-items:center!important;pointer-events:auto!important}
+#themeToggle,#voiceToggle{position:fixed!important;top:calc(10px + env(safe-area-inset-top))!important;width:44px!important;height:44px!important;z-index:2147482999!important;display:grid!important;place-items:center!important;pointer-events:auto!important}
+#themeToggle{right:12px!important}
+#voiceToggle{right:64px!important}
+#searchPanel{position:fixed!important;top:calc(76px + env(safe-area-inset-top))!important;left:12px!important;right:12px!important;z-index:100!important;max-height:calc(100dvh - 90px - env(safe-area-inset-top))!important}
+#settingsScreen{inset:0!important;z-index:2147483640!important}
+#settingsScreen.open{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+#settingsScreen[aria-hidden="true"]{display:none!important}
+#settingsScreen .settingsContent{display:block}
+#settingsScreen .settingsContent[hidden]{display:none!important}
+#settingsScreen .settingsRow{min-height:72px;cursor:pointer;pointer-events:auto}
+#settingsScreen .settingsHeader{position:sticky;top:0;min-height:88px}
+#settingsClose{cursor:pointer;pointer-events:auto}
+@media(max-width:380px){
+ #menuButton{left:8px!important;width:44px!important;height:44px!important}
+ #themeToggle{right:8px!important;width:40px!important;height:40px!important}
+ #voiceToggle{right:54px!important;width:40px!important;height:40px!important}
+ #searchPanel{top:calc(68px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important}
+}
 </style></head><body>
 <div id="map"></div><button id="menuButton" aria-label="Open menu" title="Menu">☰</button>
 <div id="settingsScreen" aria-hidden="true">
@@ -465,16 +486,25 @@ function savePlace(name,coords){
  const item={name:name||'Saved location',lat:coords[1],lon:coords[0]};
  if(existing>=0)savedPlaces[existing]=item;else savedPlaces.unshift(item);
  savedPlaces=savedPlaces.slice(0,50);persistSavedPlaces();
-const settingsScreen=document.getElementById('settingsScreen'),settingsHome=document.getElementById('settingsHome'),settingsDetail=document.getElementById('settingsDetail'),detailHeading=document.getElementById('detailHeading'),detailBody=document.getElementById('detailBody');
-function openSettings(){settingsScreen.classList.add('open');settingsScreen.setAttribute('aria-hidden','false');settingsHome.hidden=false;settingsDetail.hidden=true}
-function closeSettings(){settingsScreen.classList.remove('open');settingsScreen.setAttribute('aria-hidden','true')}
-// Bind the menu directly so unrelated optional UI errors cannot disable it.
+const settingsScreen=document.getElementById('settingsScreen');
+const settingsHome=document.getElementById('settingsHome');
+const settingsDetail=document.getElementById('settingsDetail');
+const detailHeading=document.getElementById('detailHeading');
+const detailBody=document.getElementById('detailBody');
 const menuButton=document.getElementById('menuButton');
-function openSettings(){settingsScreen.classList.add('open');settingsScreen.setAttribute('aria-hidden','false');settingsHome.hidden=false;settingsDetail.hidden=true;document.body.style.overflow='hidden'}
-function closeSettings(){settingsScreen.classList.remove('open');settingsScreen.setAttribute('aria-hidden','true');document.body.style.overflow=''}
+function openSettings(){
+ settingsScreen.classList.add('open');
+ settingsScreen.setAttribute('aria-hidden','false');
+ settingsHome.hidden=false;settingsDetail.hidden=true;
+ document.body.style.overflow='hidden';
+}
+function closeSettings(){
+ settingsScreen.classList.remove('open');
+ settingsScreen.setAttribute('aria-hidden','true');
+ document.body.style.overflow='';
+}
 menuButton.type='button';
-menuButton.onclick=e=>{e.preventDefault();e.stopPropagation();openSettings()};
-menuButton.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();openSettings()},{passive:false});
+menuButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openSettings()});
 document.getElementById('settingsClose').addEventListener('click',closeSettings);
 settingsScreen.addEventListener('click',e=>{if(e.target===settingsScreen)closeSettings()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsScreen.classList.contains('open'))closeSettings()});
