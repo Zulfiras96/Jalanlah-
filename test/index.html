@@ -685,7 +685,7 @@ function chooseSearchFeature(feature){
 function showSuggestionFeatures(features,label){
  resultsEl.innerHTML='';
  if(!features.length){resultsEl.innerHTML='<div class="result">No matching places found.</div>';resultsEl.style.display='block';return}
- features.slice().sort((a,b)=>featureDistance(a)-featureDistance(b)||String(a.properties?.name||'').localeCompare(String(b.properties?.name||''))).slice(0,7).forEach(feature=>{
+ features.slice(0,12).forEach(feature=>{
   const p=feature.properties||{},xy=feature.geometry&&feature.geometry.coordinates;if(!xy)return;
   const name=[p.name,p.street,p.housenumber].filter(Boolean).join(' ')||'Unnamed place';
   const detail=[p.district,p.city||p.town||p.village,p.state,p.country].filter(Boolean).join(', ');
@@ -716,8 +716,7 @@ searchInput.addEventListener('input',()=>{
  suggestionTimer=setTimeout(async()=>{
   const id=++suggestionRequest;resultsEl.style.display='block';resultsEl.innerHTML='<div class="result">Finding matching places…</div>';
   try{
-   let url='https://photon.komoot.io/api/?q='+encodeURIComponent(searchText(q))+'&limit=12&lang=en';
-   const bias=searchBias();if(bias)url+='&lat='+bias[1]+'&lon='+bias[0];
+   const url='https://photon.komoot.io/api/?q='+encodeURIComponent(searchText(q))+'&limit=20&lang=en';
    const r=await fetch(url);if(!r.ok)throw new Error('Search unavailable');const data=await r.json();
    if(id===suggestionRequest)showSuggestionFeatures(data.features||[],'Suggestions');
   }catch(e){if(id===suggestionRequest)resultsEl.innerHTML='<div class="result">Suggestions unavailable. Press Search to retry.</div>'}
@@ -727,7 +726,7 @@ searchInput.addEventListener('input',()=>{
 searchForm.addEventListener('submit',async e=>{
  e.preventDefault();const q=searchInput.value.trim();if(!q)return;resultsEl.style.display='block';resultsEl.innerHTML='<div class="result">Searching worldwide…</div>';
  try{
-  const bias=searchBias();let url='https://photon.komoot.io/api/?q='+encodeURIComponent(searchText(q))+'&limit=7&lang=en';if(bias)url+='&lat='+bias[1]+'&lon='+bias[0];
+  const url='https://photon.komoot.io/api/?q='+encodeURIComponent(searchText(q))+'&limit=20&lang=en';
   const response=await fetch(url);if(!response.ok)throw new Error('Search service unavailable');
   const features=(await response.json()).features||[];
   if(!features.length){resultsEl.innerHTML='<div class="result">No matching places found. Try a nearby landmark or a different spelling.</div>';return}
