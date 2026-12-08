@@ -410,76 +410,7 @@ body.dark-mode .maplibregl-ctrl-group,body.dark-mode .maplibregl-ctrl-group butt
  #searchPanel{top:calc(68px + env(safe-area-inset-top))!important;left:8px!important;right:8px!important}
 }
 
-/* JalanLah account gate */
-#authGate{display:none;position:fixed;inset:0;z-index:99999;overflow:auto;background:radial-gradient(ellipse at top,#28145a 0%,#100b2b 62%,#08051a 100%);color:#f7f1ff;padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));font-family:"Courier New",monospace;align-items:center;justify-content:center}
-body.auth-locked{overflow:hidden}
-body.auth-locked>#authGate{display:flex}
-body.auth-locked>:not(#authGate){visibility:hidden!important;pointer-events:none!important}
-#authCard{width:min(100%,430px);border:1px solid #35f5ff;border-radius:8px;padding:24px 20px;background:linear-gradient(145deg,#21164e,#100d2c);box-shadow:0 0 24px #35f5ff30,7px 7px 0 #08051a}
-#authLogo{font-size:32px;font-weight:900;letter-spacing:2px;color:#35f5ff;text-shadow:0 0 12px #35f5ff;text-align:center}
-#authTag{font-size:11px;letter-spacing:3px;text-align:center;color:#ff4fd8;margin:7px 0 24px}
-.authTabs{display:flex;gap:8px;margin-bottom:16px}
-.authTabs button{flex:1;padding:11px 6px;font-size:12px}
-.authTabs button.active{background:#35f5ff!important;color:#100b2b!important}
-.authField{display:block;width:100%;margin:10px 0;padding:13px 12px;border:1px solid #6551a8;border-radius:4px;background:#0d0926;color:#fff;font:14px "Courier New",monospace}
-.authAction{width:100%;margin-top:12px;padding:14px;background:#ff4fd8!important;color:#160b2d!important;border-color:#ffd2f5!important}
-#authMessage{min-height:36px;margin-top:14px;color:#ffe66d;font-size:12px;line-height:1.5;text-align:center;overflow-wrap:anywhere}
-#authHint{font-size:11px;color:#aaa0d1;line-height:1.5;text-align:center;margin-top:12px}
-#authRecaptcha{margin-top:10px}
-body.auth-locked #map{visibility:hidden}
 </style></head><body class="auth-locked">
-<div id="authGate" role="dialog" aria-modal="true" aria-label="JalanLah account login">
- <div id="authCard">
-  <div id="authLogo">JALANLAH!</div><div id="authTag">YOUR JOURNEY • YOUR CREW</div>
-  <div class="authTabs"><button type="button" id="emailTab" class="active">EMAIL LOGIN</button><button type="button" id="phoneTab">MOBILE OTP</button></div>
-  <form id="emailAuthForm">
-   <input class="authField" id="authEmail" type="email" placeholder="Email address" autocomplete="email" required>
-   <input class="authField" id="authPassword" type="password" placeholder="Password" autocomplete="current-password" minlength="6" required>
-   <input class="authField" id="authName" type="text" placeholder="Display name (for new account)" autocomplete="nickname" style="display:none">
-   <button class="authAction" id="emailSubmit" type="submit">LOG IN</button>
-   <button type="button" id="authForgot" class="authAction" style="background:#21164e!important;color:#35f5ff!important">FORGOT PASSWORD</button>
-   <button type="button" id="authCreateToggle" class="authAction" style="background:#21164e!important;color:#ff4fd8!important">NEW HERE? CREATE ACCOUNT</button>
-  </form>
-  <form id="phoneAuthForm" style="display:none">
-   <input class="authField" id="authPhone" type="tel" placeholder="+65 8123 4567" autocomplete="tel" inputmode="tel">
-   <button class="authAction" id="sendOtp" type="button">SEND SMS CODE</button>
-   <input class="authField" id="authOtp" type="text" placeholder="6-digit SMS code" inputmode="numeric" autocomplete="one-time-code" style="display:none">
-   <button class="authAction" id="verifyOtp" type="button" style="display:none">VERIFY & LOG IN</button>
-   <div id="authRecaptcha"></div>
-  </form>
-  <div id="authMessage" aria-live="polite">Sign in to continue to JalanLah!</div>
-  <div id="authHint">New here? Choose email login and enter a display name to create an account. Phone login uses SMS verification.</div>
- </div>
-</div>
-
-<div id="map"></div><button id="menuButton" aria-label="Open menu" title="Menu">☰</button>
-<div id="settingsScreen" aria-hidden="true">
- <div class="settingsHeader"><button id="settingsClose" aria-label="Close menu">×</button><div class="settingsProfile"><div class="profileAvatar">JL</div><div><strong>JalanLah!</strong><small>Your journey, your way</small></div></div></div>
- <div id="settingsHome" class="settingsContent">
-  <div class="settingsGroup"><div class="settingsGroupTitle">PREFERENCES</div>
-   <button class="settingsRow" data-page="general"><span class="settingsIcon cyan">⚙</span><span><b>General</b><small>App preferences and units</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="map"><span class="settingsIcon green">◧</span><span><b>Map display</b><small>Map theme and display</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="voice"><span class="settingsIcon blue">◖))</span><span><b>Voice and sound</b><small>Voice guidance and sounds</small></span><i>›</i></button>
-  </div>
-  <div class="settingsGroup"><div class="settingsGroupTitle">DRIVING PREFERENCES</div>
-   <button class="settingsRow" data-page="navigation"><span class="settingsIcon blue">➤</span><span><b>Navigation</b><small>Travel mode and route options</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="vehicle"><span class="settingsIcon cyan">▣</span><span><b>Vehicle details</b><small>Vehicle profile</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="tolls"><span class="settingsIcon grey">◇</span><span><b>Toll preferences</b><small>Include or avoid toll roads</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="alerts"><span class="settingsIcon orange">!</span><span><b>Alerts and reports</b><small>Speed limit warning</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="audio"><span class="settingsIcon pink">♫</span><span><b>Audio player</b><small>Audio options</small></span><i>›</i></button>
-  </div>
-  <div class="settingsGroup"><div class="settingsGroupTitle">YOUR JALANLAH!</div>
-   <button class="settingsRow" data-page="notifications"><span class="settingsIcon purple">♟</span><span><b>Notifications</b><small>App notifications</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="planned"><span class="settingsIcon blue">◷</span><span><b>Planned drives</b><small>Plan a future journey</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="reminders"><span class="settingsIcon red">◉</span><span><b>Reminders</b><small>Journey reminders</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="account"><span class="settingsIcon teal">●</span><span><b>Account and login</b><small>Local app profile</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="privacy"><span class="settingsIcon blue">◆</span><span><b>Privacy</b><small>Location and data</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="about"><span class="settingsIcon cyan">i</span><span><b>About</b><small>JalanLah! version 1.0</small></span><i>›</i></button>
-   <button class="settingsRow" data-page="invite"><span class="settingsIcon pink">♥</span><span><b>Invite a friend</b><small>Share JalanLah!</small></span><i>›</i></button>
-  </div>
- </div>
- <div id="settingsDetail" class="settingsContent" hidden><div class="detailHeading" id="detailHeading"></div><div id="detailBody"></div></div>
-</div>
 <div id="status">JalanLah! • Loading 3D map…</div>
 <button id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">🌙</button>
 <button id="voiceToggle" aria-label="Mute voice guidance" title="Mute voice guidance">🔊</button>
@@ -1021,23 +952,6 @@ document.getElementById('recenter').onclick=()=>{
 };
 document.addEventListener('click',e=>{if(!document.getElementById('searchPanel').contains(e.target))resultsEl.style.display='none'});
 window.addEventListener('resize',()=>map.resize());if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-// GPS starts only after successful Firebase authentication.
+startGPS();
 </script>
-<script>
-(function(){
- const firebaseConfig={apiKey:'AIzaSyD0KkTqafk62fodvRsWCeHrpucOLa3d0Wk',authDomain:'jalanlah-backend.firebaseapp.com',projectId:'jalanlah-backend',storageBucket:'jalanlah-backend.firebasestorage.app',messagingSenderId:'785004208399',appId:'1:785004208399:web:b934cfa028ad8449d01e7a',measurementId:'G-MTHQXQKJ9B'};
- let auth,confirmation=null,recaptcha=null,mode='login';
- const $=id=>document.getElementById(id),msg=t=>$('authMessage').textContent=t;
- try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();auth.languageCode='en';}catch(e){msg('Firebase could not initialise: '+e.message);return}
- $('emailTab').onclick=()=>{$('emailTab').classList.add('active');$('phoneTab').classList.remove('active');$('emailAuthForm').style.display='block';$('phoneAuthForm').style.display='none';msg('Use your email and password to continue.');};
- $('phoneTab').onclick=()=>{$('phoneTab').classList.add('active');$('emailTab').classList.remove('active');$('emailAuthForm').style.display='none';$('phoneAuthForm').style.display='block';msg('Enter your number with country code, for example +65.');};
- $('authName').addEventListener('input',()=>{mode=$('authName').value.trim()?'register':'login';$('emailSubmit').textContent=mode==='register'?'CREATE ACCOUNT':'LOG IN';$('authPassword').autocomplete=mode==='register'?'new-password':'current-password';});
- $('authCreateToggle').onclick=()=>{const creating=$('authName').style.display==='none';$('authName').style.display=creating?'block':'none';$('authCreateToggle').textContent=creating?'BACK TO LOGIN':'NEW HERE? CREATE ACCOUNT';$('emailSubmit').textContent=creating?'CREATE ACCOUNT':'LOG IN';$('authHint').textContent=creating?'Enter a display name, email and password to create your JalanLah! account.':'New here? Choose email login and enter a display name to create an account. Phone login uses SMS verification.';};
- $('emailAuthForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value,name=$('authName').value.trim();try{msg('Connecting securely…');let cred;if(name){cred=await auth.createUserWithEmailAndPassword(email,password);await cred.user.updateProfile({displayName:name});}else{cred=await auth.signInWithEmailAndPassword(email,password);}msg('Signed in. Loading JalanLah!');}catch(err){msg(authError(err));}});
- $('authForgot').onclick=async()=>{const email=$('authEmail').value.trim();if(!email){msg('Enter your email address first.');return}try{await auth.sendPasswordResetEmail(email);msg('Password reset email sent. Check your inbox.');}catch(e){msg(authError(e));}};
- function authError(e){const map={'auth/operation-not-allowed':'This login method is not enabled in Firebase yet.','auth/unauthorized-domain':'Add zulfiras96.github.io to Firebase Authentication authorised domains.','auth/invalid-phone-number':'Enter a valid phone number with country code, e.g. +65.','auth/too-many-requests':'Too many attempts. Please wait and try again.','auth/invalid-credential':'Incorrect email/password or verification details.','auth/email-already-in-use':'This email already has an account. Log in instead.','auth/weak-password':'Use a password with at least 6 characters.','auth/network-request-failed':'Network error. Check your internet connection.'};return map[e.code]||e.message||'Authentication failed. Please try again.'}
- $('sendOtp').onclick=async()=>{const phone=$('authPhone').value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){msg('Use international format, e.g. +6581234567.');return}try{msg('Preparing SMS verification…');if(!recaptcha){recaptcha=new firebase.auth.RecaptchaVerifier('authRecaptcha',{size:'invisible'});await recaptcha.render();}confirmation=await auth.signInWithPhoneNumber(phone,recaptcha);$('authOtp').style.display='block';$('verifyOtp').style.display='block';$('sendOtp').textContent='RESEND SMS CODE';msg('SMS sent. Enter the verification code.');}catch(e){if(recaptcha){try{recaptcha.clear()}catch(_){}recaptcha=null}msg(authError(e));}};
- $('verifyOtp').onclick=async()=>{const code=$('authOtp').value.trim();if(!confirmation||!code){msg('Enter the SMS verification code.');return}try{msg('Verifying code…');await confirmation.confirm(code);msg('Phone verified. Loading JalanLah!');}catch(e){msg(authError(e));}};
- auth.onAuthStateChanged(user=>{if(user){document.body.classList.remove('auth-locked');$('authGate').style.display='none';if(!window.jalanlahGpsStarted){window.jalanlahGpsStarted=true;startGPS();}const profileName=user.displayName||user.email||user.phoneNumber||'Driver';const profile=document.querySelector('.settingsProfile strong');if(profile)profile.textContent=profileName;const accountRow=document.querySelector('[data-page="account"] small');if(accountRow)accountRow.textContent=user.email||user.phoneNumber||'Signed in';}else{document.body.classList.add('auth-locked');$('authGate').style.display='';}});
-})();
-</script></body></html>
+</body></html>
